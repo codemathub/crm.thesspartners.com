@@ -530,9 +530,12 @@ export const AuditLogView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: `All Activities (${totalCount})` },
+              { id: 'deletions', label: '🗑️ Deletions' },
               { id: 'user.', label: '👥 Team & Users' },
               { id: 'auth.', label: '🔐 Security & Access' },
               { id: 'property.', label: '🏢 Property Inventory' },
+              { id: 'customer.', label: '👤 Customers' },
+              { id: 'enquiry.', label: '📋 Enquiries' },
               { id: 'visit.', label: '🚗 Site Visits' },
             ].map((cat) => {
               const active = categoryFilter === cat.id;
