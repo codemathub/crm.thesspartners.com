@@ -1,11 +1,11 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
 import { themeTokens } from '../theme/tokens';
-import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Sparkles, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck } from 'lucide-react';
+import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Sparkles, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
 import { api, validateMobileNumber } from '../services/api';
 import { parseUtcDate, formatDateTime, formatDate, formatTime } from '../utils/dateUtils';
 import { ExcelImportModal } from '../components/ExcelImportModal';
@@ -398,13 +398,33 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
           statusNotes.trim() || undefined
         );
       }
+      const updatedEnqId = statusModalEnquiry.enquiry_id;
       setStatusModalEnquiry(null);
       setDealPropertyId('');
       setDealAmount('');
       setAbortReason('');
+      if (selectedEnquiryDetail?.enquiry_id === updatedEnqId) {
+        setSelectedEnquiryDetail((prev: any) => (prev ? { ...prev, status: newStatus } : null));
+      }
       fetchEnquiries();
     } catch (err: any) {
       alert(`Status update failed: ${err.message}`);
+    }
+  };
+
+  const handleDeleteEnquiry = async (enquiryId: string) => {
+    if (!confirm(`Permanently delete enquiry #${enquiryId}? This action cannot be undone.`)) return;
+    try {
+      await api.deleteEnquiry(enquiryId);
+      if (selectedEnquiryDetail?.enquiry_id === enquiryId) {
+        setSelectedEnquiryDetail(null);
+      }
+      if (statusModalEnquiry?.enquiry_id === enquiryId) {
+        setStatusModalEnquiry(null);
+      }
+      fetchEnquiries();
+    } catch (err: any) {
+      alert(`Delete failed: ${err.message}`);
     }
   };
 
@@ -609,6 +629,14 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               setStatusModalEnquiry(e);
               setNewStatus(e.status);
             }}
+          />
+          <Button
+            label=""
+            icon={<Trash2 size={13} />}
+            variant="danger"
+            size="sm"
+            title="Delete Enquiry"
+            onClick={() => handleDeleteEnquiry(e.enquiry_id)}
           />
         </div>
       ),
@@ -1179,6 +1207,390 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         </Modal>
       )}
 
+      {/* Excel Import Modal (PRD Section 5.19) */}
+      <ExcelImportModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onSuccess={() => {
+          fetchCustomers();
+          fetchEnquiries();
+        }}
+        defaultSheetType="enquiries"
+      />
+
+      {/* Comprehensive Enquiry Detail & Action Modal */}
+      {selectedEnquiryDetail && (
+        <Modal
+          isOpen={!!selectedEnquiryDetail}
+          onClose={() => setSelectedEnquiryDetail(null)}
+          title={`Enquiry Dossier — #${selectedEnquiryDetail.enquiry_id}`}
+          maxWidth="900px"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '80vh', overflowY: 'auto' }}>
+            {/* Top Bar with Status and Creation Date */}
+            <div
+              style={{
+                padding: '12px 16px',
+                backgroundColor: '#F8FAFC',
+                borderRadius: '8px',
+                border: `1px solid ${themeTokens.colors.border}`,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontWeight: 800, fontSize: '16px', color: themeTokens.colors.primaryDark }}>
+                  #{selectedEnquiryDetail.enquiry_id}
+                </span>
+                <Badge
+                  label={selectedEnquiryDetail.status.replace('_', ' ').toUpperCase()}
+                  variant={
+                    selectedEnquiryDetail.status === 'deal_closed'
+                      ? 'success'
+                      : selectedEnquiryDetail.status === 'visit_scheduled'
+                      ? 'primary'
+                      : selectedEnquiryDetail.status === 'aborted'
+                      ? 'danger'
+                      : 'warning'
+                  }
+                />
+                <Badge
+                  label={selectedEnquiryDetail.transaction_type ? selectedEnquiryDetail.transaction_type.toUpperCase() : 'RENT'}
+                  variant="neutral"
+                />
+              </div>
+
+              <div style={{ fontSize: '12px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={13} color="#64748B" />
+                <span>
+                  Created: {formatDateTime(selectedEnquiryDetail.created_at)}
+                </span>
+              </div>
+            </div>
+
+            {/* Main Content Grid: Left specs & client, Right timeline */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              {/* Left Column: Customer & Enquiry Specs */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {/* Customer Details Box */}
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${themeTokens.colors.border}`,
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em', marginBottom: '8px' }}>
+                    CLIENT CONTACT
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: '#1E293B' }}>
+                        {selectedEnquiryDetail.customer_name}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                        Phone: {selectedEnquiryDetail.customer_phone || 'Not available'}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {selectedEnquiryDetail.customer_phone && (
+                        <>
+                          <Button
+                            label="Call"
+                            icon={<Phone size={12} />}
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              window.location.href = `tel:${selectedEnquiryDetail.customer_phone}`;
+                            }}
+                          />
+                          <Button
+                            label="WA"
+                            icon={<MessageCircle size={12} color="#16A34A" />}
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              const clean = selectedEnquiryDetail.customer_phone.replace(/[^0-9]/g, '');
+                              window.open(`https://wa.me/${clean}`, '_blank');
+                            }}
+                          />
+                        </>
+                      )}
+                      <Button
+                        label="Details"
+                        icon={<Eye size={12} />}
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          const target = selectedEnquiryDetail.customer_id || selectedEnquiryDetail.customer_phone;
+                          if (target) setCustomer360Id(target);
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Requirement Specifications */}
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${themeTokens.colors.border}`,
+                    backgroundColor: '#FFFFFF',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
+                    REQUIREMENT SPECIFICATIONS
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
+                      <div style={{ fontSize: '10px', color: '#64748B' }}>LOOKING FOR</div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
+                        {selectedEnquiryDetail.looking_for}
+                      </div>
+                    </div>
+
+                    <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
+                      <div style={{ fontSize: '10px', color: '#64748B' }}>BUDGET RANGE</div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
+                        ₹{(selectedEnquiryDetail.budget_min ?? 0).toLocaleString('en-IN')} - ₹{(selectedEnquiryDetail.budget_max ?? 0).toLocaleString('en-IN')}
+                        <span style={{ fontSize: '10px', fontWeight: 500, color: '#64748B' }}>
+                          {selectedEnquiryDetail.transaction_type === 'rent' ? '/mo' : ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {selectedEnquiryDetail.preferred_locations?.length > 0 && (
+                    <div style={{ fontSize: '12px', color: '#334155' }}>
+                      <span style={{ fontWeight: 600 }}>Locations: </span>
+                      {selectedEnquiryDetail.preferred_locations.join(', ')}
+                    </div>
+                  )}
+
+                  {selectedEnquiryDetail.preferred_societies?.length > 0 && (
+                    <div style={{ fontSize: '12px', color: '#334155' }}>
+                      <span style={{ fontWeight: 600 }}>Societies: </span>
+                      {selectedEnquiryDetail.preferred_societies.join(', ')}
+                    </div>
+                  )}
+
+                  {selectedEnquiryDetail.tenant_type && (
+                    <div style={{ fontSize: '12px', color: '#334155' }}>
+                      <span style={{ fontWeight: 600 }}>Tenant Preference: </span>
+                      {selectedEnquiryDetail.tenant_type}
+                    </div>
+                  )}
+
+                  {selectedEnquiryDetail.notes && (
+                    <div style={{ padding: '8px 10px', backgroundColor: '#FFFBEB', borderRadius: '6px', border: '1px solid #FDE68A' }}>
+                      <div style={{ fontSize: '10px', fontWeight: 700, color: '#B45309' }}>ENQUIRY NOTES</div>
+                      <div style={{ fontSize: '12px', color: '#78350F', marginTop: '2px' }}>
+                        {selectedEnquiryDetail.notes}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Single Enquiry Action Suite */}
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${themeTokens.colors.border}`,
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em', marginBottom: '10px' }}>
+                    EXECUTIVE ACTIONS
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <Button
+                      label="Smart Matches"
+                      icon={<Sparkles size={13} />}
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        const enq = selectedEnquiryDetail;
+                        openMatchesModal(enq);
+                      }}
+                    />
+                    <Button
+                      label="Update Status"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setStatusModalEnquiry(selectedEnquiryDetail);
+                        setNewStatus(selectedEnquiryDetail.status);
+                      }}
+                    />
+                    <Button
+                      label="Close Deal"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setStatusModalEnquiry(selectedEnquiryDetail);
+                        setNewStatus('deal_closed');
+                      }}
+                    />
+                    <Button
+                      label="Drop / Abort"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setStatusModalEnquiry(selectedEnquiryDetail);
+                        setNewStatus('aborted');
+                      }}
+                    />
+                    <Button
+                      label="Delete Enquiry"
+                      icon={<Trash2 size={13} />}
+                      variant="danger"
+                      size="sm"
+                      style={{ gridColumn: '1 / -1' }}
+                      onClick={() => handleDeleteEnquiry(selectedEnquiryDetail.enquiry_id)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Executive Action Timeline */}
+              <div
+                style={{
+                  padding: '14px',
+                  borderRadius: '8px',
+                  border: `1px solid ${themeTokens.colors.border}`,
+                  backgroundColor: '#FFFFFF',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B' }}>
+                    EXECUTIVE ACTION TIMELINE
+                  </div>
+                  <span style={{ fontSize: '11px', color: '#64748B' }}>
+                    {enquiryTimeline.length} events logged
+                  </span>
+                </div>
+
+                {/* Log Quick Follow-up Note Form */}
+                <form onSubmit={handleAddTimelineNote} style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="text"
+                    placeholder="Log executive follow-up, call note or action..."
+                    value={timelineNote}
+                    onChange={(e) => setTimelineNote(e.target.value)}
+                    style={{
+                      flex: 1,
+                      padding: '7px 10px',
+                      borderRadius: '6px',
+                      border: `1px solid ${themeTokens.colors.border}`,
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Button
+                    label={submittingTimelineNote ? '...' : '+ Note'}
+                    size="sm"
+                    variant="primary"
+                    type="submit"
+                    disabled={submittingTimelineNote || !timelineNote.trim()}
+                  />
+                </form>
+
+                {/* Timeline Stream */}
+                {loadingTimeline ? (
+                  <div style={{ padding: '30px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
+                    Loading action timeline...
+                  </div>
+                ) : enquiryTimeline.length === 0 ? (
+                  <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8', fontSize: '12px' }}>
+                    No activity logged yet for this enquiry.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
+                    {enquiryTimeline.map((item: any, idx: number) => {
+                      const isVisit = item.type === 'visit';
+                      const isFollowup = item.type === 'followup';
+                      const isStatus = item.event_type?.includes('status') || item.type === 'status_change';
+                      const isCreated = item.event_type?.includes('created');
+
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '6px',
+                            backgroundColor: isVisit ? '#F0FDF4' : isFollowup ? '#FFFBEB' : '#F8FAFC',
+                            border: `1px solid ${isVisit ? '#BBF7D0' : isFollowup ? '#FDE68A' : '#E2E8F0'}`,
+                            fontSize: '12px',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#1E293B' }}>
+                              {isVisit ? (
+                                <Calendar size={13} color="#15803D" />
+                              ) : isFollowup ? (
+                                <Clock size={13} color="#B45309" />
+                              ) : isCreated ? (
+                                <CheckCircle2 size={13} color="#4338CA" />
+                              ) : isStatus ? (
+                                <UserCheck size={13} color="#4F46E5" />
+                              ) : (
+                                <FileText size={13} color="#475569" />
+                              )}
+                              <span>
+                                {isVisit
+                                  ? `Site Showing: ${item.status || 'Scheduled'}`
+                                  : isFollowup
+                                  ? 'Executive Note / Follow-up'
+                                  : item.title || item.event_type || 'Activity'}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '10px', color: '#64748B' }}>
+                              {item.created_at || item.timestamp || item.scheduled_at
+                                ? formatDateTime(item.created_at || item.timestamp || item.scheduled_at)
+                                : ''}
+                            </span>
+                          </div>
+
+                          {/* Event Description & Remarks */}
+                          <div style={{ marginTop: '4px', color: '#334155' }}>
+                            {item.notes || item.remarks || item.outcome || item.details?.notes || (item.details ? JSON.stringify(item.details) : '')}
+                          </div>
+
+                          {/* Executive Name */}
+                          <div style={{ marginTop: '4px', fontSize: '10px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span>Executive:</span>
+                            <strong style={{ color: '#0F172A' }}>
+                              {item.actor_name || item.executive_name || item.created_by_name || 'System / Auto'}
+                            </strong>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Bottom Close */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: `1px solid ${themeTokens.colors.border}`, paddingTop: '10px' }}>
+              <Button label="Close" variant="outline" size="sm" onClick={() => setSelectedEnquiryDetail(null)} />
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* Enquiry Status Transition Modal */}
       {statusModalEnquiry && (
         <Modal
@@ -1508,382 +1920,6 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               />
             </div>
           </form>
-        </Modal>
-      )}
-
-      {/* Excel Import Modal (PRD Section 5.19) */}
-      <ExcelImportModal
-        isOpen={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        onSuccess={() => {
-          fetchCustomers();
-          fetchEnquiries();
-        }}
-        defaultSheetType="enquiries"
-      />
-
-      {/* Comprehensive Enquiry Detail & Action Modal */}
-      {selectedEnquiryDetail && (
-        <Modal
-          isOpen={!!selectedEnquiryDetail}
-          onClose={() => setSelectedEnquiryDetail(null)}
-          title={`Enquiry Dossier — #${selectedEnquiryDetail.enquiry_id}`}
-          maxWidth="900px"
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '80vh', overflowY: 'auto' }}>
-            {/* Top Bar with Status and Creation Date */}
-            <div
-              style={{
-                padding: '12px 16px',
-                backgroundColor: '#F8FAFC',
-                borderRadius: '8px',
-                border: `1px solid ${themeTokens.colors.border}`,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontWeight: 800, fontSize: '16px', color: themeTokens.colors.primaryDark }}>
-                  #{selectedEnquiryDetail.enquiry_id}
-                </span>
-                <Badge
-                  label={selectedEnquiryDetail.status.replace('_', ' ').toUpperCase()}
-                  variant={
-                    selectedEnquiryDetail.status === 'deal_closed'
-                      ? 'success'
-                      : selectedEnquiryDetail.status === 'visit_scheduled'
-                      ? 'primary'
-                      : selectedEnquiryDetail.status === 'aborted'
-                      ? 'danger'
-                      : 'warning'
-                  }
-                />
-                <Badge
-                  label={selectedEnquiryDetail.transaction_type ? selectedEnquiryDetail.transaction_type.toUpperCase() : 'RENT'}
-                  variant="neutral"
-                />
-              </div>
-
-              <div style={{ fontSize: '12px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={13} color="#64748B" />
-                <span>
-                  Created: {formatDateTime(selectedEnquiryDetail.created_at)}
-                </span>
-              </div>
-            </div>
-
-            {/* Main Content Grid: Left specs & client, Right timeline */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              {/* Left Column: Customer & Enquiry Specs */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {/* Customer Details Box */}
-                <div
-                  style={{
-                    padding: '14px',
-                    borderRadius: '8px',
-                    border: `1px solid ${themeTokens.colors.border}`,
-                    backgroundColor: '#FFFFFF',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em', marginBottom: '8px' }}>
-                    CLIENT CONTACT
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <div style={{ fontSize: '15px', fontWeight: 700, color: '#1E293B' }}>
-                        {selectedEnquiryDetail.customer_name}
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
-                        Phone: {selectedEnquiryDetail.customer_phone || 'Not available'}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      {selectedEnquiryDetail.customer_phone && (
-                        <>
-                          <Button
-                            label="Call"
-                            icon={<Phone size={12} />}
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              window.location.href = `tel:${selectedEnquiryDetail.customer_phone}`;
-                            }}
-                          />
-                          <Button
-                            label="WA"
-                            icon={<MessageCircle size={12} color="#16A34A" />}
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              const clean = selectedEnquiryDetail.customer_phone.replace(/[^0-9]/g, '');
-                              window.open(`https://wa.me/${clean}`, '_blank');
-                            }}
-                          />
-                        </>
-                      )}
-                      <Button
-                        label="Details"
-                        icon={<Eye size={12} />}
-                        size="sm"
-                        variant="primary"
-                        onClick={() => {
-                          const target = selectedEnquiryDetail.customer_id || selectedEnquiryDetail.customer_phone;
-                          if (target) setCustomer360Id(target);
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Requirement Specifications */}
-                <div
-                  style={{
-                    padding: '14px',
-                    borderRadius: '8px',
-                    border: `1px solid ${themeTokens.colors.border}`,
-                    backgroundColor: '#FFFFFF',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em' }}>
-                    REQUIREMENT SPECIFICATIONS
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                    <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
-                      <div style={{ fontSize: '10px', color: '#64748B' }}>LOOKING FOR</div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
-                        {selectedEnquiryDetail.looking_for}
-                      </div>
-                    </div>
-
-                    <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
-                      <div style={{ fontSize: '10px', color: '#64748B' }}>BUDGET RANGE</div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
-                        ₹{(selectedEnquiryDetail.budget_min ?? 0).toLocaleString('en-IN')} - ₹{(selectedEnquiryDetail.budget_max ?? 0).toLocaleString('en-IN')}
-                        <span style={{ fontSize: '10px', fontWeight: 500, color: '#64748B' }}>
-                          {selectedEnquiryDetail.transaction_type === 'rent' ? '/mo' : ''}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {selectedEnquiryDetail.preferred_locations?.length > 0 && (
-                    <div style={{ fontSize: '12px', color: '#334155' }}>
-                      <span style={{ fontWeight: 600 }}>Locations: </span>
-                      {selectedEnquiryDetail.preferred_locations.join(', ')}
-                    </div>
-                  )}
-
-                  {selectedEnquiryDetail.preferred_societies?.length > 0 && (
-                    <div style={{ fontSize: '12px', color: '#334155' }}>
-                      <span style={{ fontWeight: 600 }}>Societies: </span>
-                      {selectedEnquiryDetail.preferred_societies.join(', ')}
-                    </div>
-                  )}
-
-                  {selectedEnquiryDetail.tenant_type && (
-                    <div style={{ fontSize: '12px', color: '#334155' }}>
-                      <span style={{ fontWeight: 600 }}>Tenant Preference: </span>
-                      {selectedEnquiryDetail.tenant_type}
-                    </div>
-                  )}
-
-                  {selectedEnquiryDetail.notes && (
-                    <div style={{ padding: '8px 10px', backgroundColor: '#FFFBEB', borderRadius: '6px', border: '1px solid #FDE68A' }}>
-                      <div style={{ fontSize: '10px', fontWeight: 700, color: '#B45309' }}>ENQUIRY NOTES</div>
-                      <div style={{ fontSize: '12px', color: '#78350F', marginTop: '2px' }}>
-                        {selectedEnquiryDetail.notes}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Single Enquiry Action Suite */}
-                <div
-                  style={{
-                    padding: '14px',
-                    borderRadius: '8px',
-                    border: `1px solid ${themeTokens.colors.border}`,
-                    backgroundColor: '#FFFFFF',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em', marginBottom: '10px' }}>
-                    EXECUTIVE ACTIONS
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <Button
-                      label="Smart Matches"
-                      icon={<Sparkles size={13} />}
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        const enq = selectedEnquiryDetail;
-                        openMatchesModal(enq);
-                      }}
-                    />
-                    <Button
-                      label="Update Status"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setStatusModalEnquiry(selectedEnquiryDetail);
-                        setNewStatus(selectedEnquiryDetail.status);
-                      }}
-                    />
-                    <Button
-                      label="Close Deal"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setStatusModalEnquiry(selectedEnquiryDetail);
-                        setNewStatus('deal_closed');
-                      }}
-                    />
-                    <Button
-                      label="Drop / Abort"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setStatusModalEnquiry(selectedEnquiryDetail);
-                        setNewStatus('aborted');
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Executive Action Timeline */}
-              <div
-                style={{
-                  padding: '14px',
-                  borderRadius: '8px',
-                  border: `1px solid ${themeTokens.colors.border}`,
-                  backgroundColor: '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#1E293B' }}>
-                    EXECUTIVE ACTION TIMELINE
-                  </div>
-                  <span style={{ fontSize: '11px', color: '#64748B' }}>
-                    {enquiryTimeline.length} events logged
-                  </span>
-                </div>
-
-                {/* Log Quick Follow-up Note Form */}
-                <form onSubmit={handleAddTimelineNote} style={{ display: 'flex', gap: '6px' }}>
-                  <input
-                    type="text"
-                    placeholder="Log executive follow-up, call note or action..."
-                    value={timelineNote}
-                    onChange={(e) => setTimelineNote(e.target.value)}
-                    style={{
-                      flex: 1,
-                      padding: '7px 10px',
-                      borderRadius: '6px',
-                      border: `1px solid ${themeTokens.colors.border}`,
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Button
-                    label={submittingTimelineNote ? '...' : '+ Note'}
-                    size="sm"
-                    variant="primary"
-                    type="submit"
-                    disabled={submittingTimelineNote || !timelineNote.trim()}
-                  />
-                </form>
-
-                {/* Timeline Stream */}
-                {loadingTimeline ? (
-                  <div style={{ padding: '30px', textAlign: 'center', color: '#64748B', fontSize: '12px' }}>
-                    Loading action timeline...
-                  </div>
-                ) : enquiryTimeline.length === 0 ? (
-                  <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8', fontSize: '12px' }}>
-                    No activity logged yet for this enquiry.
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
-                    {enquiryTimeline.map((item: any, idx: number) => {
-                      const isVisit = item.type === 'visit';
-                      const isFollowup = item.type === 'followup';
-                      const isStatus = item.event_type?.includes('status') || item.type === 'status_change';
-                      const isCreated = item.event_type?.includes('created');
-
-                      return (
-                        <div
-                          key={idx}
-                          style={{
-                            padding: '10px 12px',
-                            borderRadius: '6px',
-                            backgroundColor: isVisit ? '#F0FDF4' : isFollowup ? '#FFFBEB' : '#F8FAFC',
-                            border: `1px solid ${isVisit ? '#BBF7D0' : isFollowup ? '#FDE68A' : '#E2E8F0'}`,
-                            fontSize: '12px',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#1E293B' }}>
-                              {isVisit ? (
-                                <Calendar size={13} color="#15803D" />
-                              ) : isFollowup ? (
-                                <Clock size={13} color="#B45309" />
-                              ) : isCreated ? (
-                                <CheckCircle2 size={13} color="#4338CA" />
-                              ) : isStatus ? (
-                                <UserCheck size={13} color="#4F46E5" />
-                              ) : (
-                                <FileText size={13} color="#475569" />
-                              )}
-                              <span>
-                                {isVisit
-                                  ? `Site Showing: ${item.status || 'Scheduled'}`
-                                  : isFollowup
-                                  ? 'Executive Note / Follow-up'
-                                  : item.title || item.event_type || 'Activity'}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: '10px', color: '#64748B' }}>
-                              {item.created_at || item.timestamp || item.scheduled_at
-                                ? formatDateTime(item.created_at || item.timestamp || item.scheduled_at)
-                                : ''}
-                            </span>
-                          </div>
-
-                          {/* Event Description & Remarks */}
-                          <div style={{ marginTop: '4px', color: '#334155' }}>
-                            {item.notes || item.remarks || item.outcome || item.details?.notes || (item.details ? JSON.stringify(item.details) : '')}
-                          </div>
-
-                          {/* Executive Name */}
-                          <div style={{ marginTop: '4px', fontSize: '10px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <span>Executive:</span>
-                            <strong style={{ color: '#0F172A' }}>
-                              {item.actor_name || item.executive_name || item.created_by_name || 'System / Auto'}
-                            </strong>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Modal Bottom Close */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: `1px solid ${themeTokens.colors.border}`, paddingTop: '10px' }}>
-              <Button label="Close" variant="outline" size="sm" onClick={() => setSelectedEnquiryDetail(null)} />
-            </div>
-          </div>
         </Modal>
       )}
 
