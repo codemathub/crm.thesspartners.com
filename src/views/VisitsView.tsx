@@ -22,13 +22,16 @@ export interface VisitsViewProps {
   initialEnquiryId?: string | null;
   initialPropertyId?: string | null;
   onClearTargetIds?: () => void;
+  userRole?: string;
 }
 
 export const VisitsView: React.FC<VisitsViewProps> = ({
   initialEnquiryId,
   initialPropertyId,
   onClearTargetIds,
+  userRole,
 }) => {
+  const isSuperAdmin = userRole === 'super_admin';
   const [activeTab, setActiveTab] = useState<'all' | 'open_pool' | 'today' | 'completed'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -394,22 +397,24 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               />
             </>
           )}
-          <Button
-            label=""
-            icon={<Trash2 size={13} />}
-            variant="danger"
-            size="sm"
-            title="Delete Visit"
-            onClick={async () => {
-              if (!confirm(`[Super Admin] Permanently delete visit #${v.visit_id}? This cannot be undone.`)) return;
-              try {
-                await api.deleteVisit(v.visit_id);
-                fetchVisits();
-              } catch (err: any) {
-                alert(`Delete failed: ${err.message}`);
-              }
-            }}
-          />
+          {isSuperAdmin && (
+            <Button
+              label=""
+              icon={<Trash2 size={13} />}
+              variant="danger"
+              size="sm"
+              title="Delete Visit"
+              onClick={async () => {
+                if (!confirm(`[Super Admin] Permanently delete visit #${v.visit_id}? This cannot be undone.`)) return;
+                try {
+                  await api.deleteVisit(v.visit_id);
+                  fetchVisits();
+                } catch (err: any) {
+                  alert(`Delete failed: ${err.message}`);
+                }
+              }}
+            />
+          )}
         </div>
       ),
     },

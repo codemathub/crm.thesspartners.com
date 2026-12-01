@@ -153,6 +153,7 @@ export const App: React.FC = () => {
             initialPropertyId={targetPropertyId}
             onClearInitialPropertyId={() => setTargetPropertyId(null)}
             onOpenCustomer360={(cid) => setCustomer360Id(cid)}
+            userRole={currentUser?.role}
           />
         );
       case 'audit':
@@ -164,6 +165,7 @@ export const App: React.FC = () => {
           <CustomersEnquiriesView
             initialCustomerId={targetCustomerId}
             onClearInitialCustomerId={() => setTargetCustomerId(null)}
+            userRole={currentUser?.role}
           />
         );
       case 'visits':
@@ -175,6 +177,7 @@ export const App: React.FC = () => {
               setTargetPropertyId(null);
               setTargetEnquiryId(null);
             }}
+            userRole={currentUser?.role}
           />
         );
       case 'followups':

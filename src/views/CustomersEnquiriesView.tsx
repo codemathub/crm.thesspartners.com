@@ -14,12 +14,15 @@ import { Customer360Modal } from '../components/Customer360Modal';
 export interface CustomersEnquiriesViewProps {
   initialCustomerId?: string | null;
   onClearInitialCustomerId?: () => void;
+  userRole?: string;
 }
 
 export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   initialCustomerId,
   onClearInitialCustomerId,
+  userRole,
 }) => {
+  const isSuperAdmin = userRole === 'super_admin';
   const [activeTab, setActiveTab] = useState<'customers' | 'enquiries'>('enquiries');
 
   // Customer State & Filters
@@ -515,14 +518,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             onClick={() => setCustomer360Id(c.customer_id)}
           />
           <Button label="+ Enquiry" variant="primary" size="sm" onClick={() => openAddEnquiryForCustomer(c.customer_id, c.name)} />
-          <Button
-            label=""
-            icon={<Trash2 size={13} />}
-            variant="danger"
-            size="sm"
-            title="Delete Customer"
-            onClick={() => handleDeleteCustomer(c.customer_id, c.name)}
-          />
+          {isSuperAdmin && (
+            <Button
+              label=""
+              icon={<Trash2 size={13} />}
+              variant="danger"
+              size="sm"
+              title="Delete Customer"
+              onClick={() => handleDeleteCustomer(c.customer_id, c.name)}
+            />
+          )}
         </div>
       ),
     },
@@ -652,14 +657,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               setNewStatus(e.status);
             }}
           />
-          <Button
-            label=""
-            icon={<Trash2 size={13} />}
-            variant="danger"
-            size="sm"
-            title="Delete Enquiry"
-            onClick={() => handleDeleteEnquiry(e.enquiry_id)}
-          />
+          {isSuperAdmin && (
+            <Button
+              label=""
+              icon={<Trash2 size={13} />}
+              variant="danger"
+              size="sm"
+              title="Delete Enquiry"
+              onClick={() => handleDeleteEnquiry(e.enquiry_id)}
+            />
+          )}
         </div>
       ),
     },
@@ -1472,14 +1479,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         setNewStatus('aborted');
                       }}
                     />
-                    <Button
-                      label="Delete Enquiry"
-                      icon={<Trash2 size={13} />}
-                      variant="danger"
-                      size="sm"
-                      style={{ gridColumn: '1 / -1' }}
-                      onClick={() => handleDeleteEnquiry(selectedEnquiryDetail.enquiry_id)}
-                    />
+                    {isSuperAdmin && (
+                      <Button
+                        label="Delete Enquiry"
+                        icon={<Trash2 size={13} />}
+                        variant="danger"
+                        size="sm"
+                        style={{ gridColumn: '1 / -1' }}
+                        onClick={() => handleDeleteEnquiry(selectedEnquiryDetail.enquiry_id)}
+                      />
+                    )}
                   </div>
                 </div>
               </div>

@@ -35,13 +35,16 @@ export interface InventoryViewProps {
   initialPropertyId?: string | null;
   onClearInitialPropertyId?: () => void;
   onOpenCustomer360?: (customerId: string) => void;
+  userRole?: string;
 }
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
   initialPropertyId,
   onClearInitialPropertyId,
   onOpenCustomer360: _onOpenCustomer360,
+  userRole,
 }) => {
+  const isSuperAdmin = userRole === 'super_admin';
   const [properties, setProperties] = useState<Property[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -455,13 +458,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               onClick={() => handleArchive(p.property_id)}
             />
           )}
-          <Button
-            label=""
-            icon={<Trash2 size={13} />}
-            variant="danger"
-            size="sm"
-            onClick={() => handleDelete(p.property_id)}
-          />
+          {isSuperAdmin && (
+            <Button
+              label=""
+              icon={<Trash2 size={13} />}
+              variant="danger"
+              size="sm"
+              onClick={() => handleDelete(p.property_id)}
+            />
+          )}
         </div>
       ),
     },
@@ -1407,13 +1412,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     onClick={() => handleUnarchive(selectedProperty.property_id)}
                   />
                 )}
-                <Button
-                  label="Delete"
-                  icon={<Trash2 size={12} />}
-                  variant="danger"
-                  size="sm"
-                  onClick={() => handleDelete(selectedProperty.property_id)}
-                />
+                {isSuperAdmin && (
+                  <Button
+                    label="Delete"
+                    icon={<Trash2 size={12} />}
+                    variant="danger"
+                    size="sm"
+                    onClick={() => handleDelete(selectedProperty.property_id)}
+                  />
+                )}
                 <Button
                   label="Close"
                   variant="outline"
