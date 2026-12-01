@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatDateTime } from '../utils/dateUtils';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -645,7 +645,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       <Card title={`Properties Found (${total})`} subtitle="Server-side searchable inventory">
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
-            Loading properties from database...
+            Loading properties...
           </div>
         ) : (
           <Table columns={columns} data={properties} keyExtractor={(p) => p.property_id} />

@@ -122,10 +122,10 @@ export const ArchivesView: React.FC = () => {
     try {
       if (deleteModalItem.type === 'property') {
         await api.permanentlyDeleteProperty(deleteModalItem.id, deleteReason.trim());
-        alert(`Property '${deleteModalItem.id}' permanently deleted from MongoDB.`);
+        alert(`Property '${deleteModalItem.id}' permanently deleted.`);
       } else {
         await api.permanentlyDeleteEnquiry(deleteModalItem.id, deleteReason.trim());
-        alert(`Enquiry '${deleteModalItem.id}' permanently deleted from MongoDB.`);
+        alert(`Enquiry '${deleteModalItem.id}' permanently deleted.`);
       }
       setDeleteModalItem(null);
       setDeleteReason('');
@@ -781,7 +781,7 @@ export const ArchivesView: React.FC = () => {
               <div>
                 <div style={{ fontWeight: 800, color: '#991B1B' }}>Warning: Irreversible Deletion</div>
                 <div style={{ fontSize: '12px', color: '#B91C1C', marginTop: '2px', lineHeight: 1.4 }}>
-                  Permanent deletion physically destroys <strong>{deleteModalItem.title}</strong> from MongoDB Atlas. A mandatory audit log event will be written recording your Super Admin identity and reason.
+                  Permanent deletion will permanently remove <strong>{deleteModalItem.title}</strong>. A mandatory audit log event will be written recording your Super Admin identity and reason.
                 </div>
               </div>
             </div>

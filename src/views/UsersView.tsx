@@ -289,7 +289,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
         >
           <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <p style={{ fontSize: '12px', color: themeTokens.colors.textSecondary, margin: 0 }}>
-              The account is activated immediately in MongoDB Atlas with an Argon2id hash. The employee can directly sign in using this email and password in the mobile app.
+              The account is activated immediately. The employee can directly sign in using this email and password in the mobile app.
             </p>
 
             {createError && (

@@ -458,7 +458,7 @@ export const FollowupsView: React.FC = () => {
             </h1>
           </div>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, margin: '4px 0 0 0' }}>
-            Authoritative dynamic derivation of enquiry follow-up timestamps (PRD Section 5.12)
+            Live schedule of enquiry follow-ups and callbacks
           </p>
         </div>
 

@@ -107,7 +107,7 @@ export const PropertyMatchedCustomersModal: React.FC<PropertyMatchedCustomersMod
             <Users size={32} color="#9CA3AF" style={{ marginBottom: '8px' }} />
             <div style={{ fontSize: '14px', fontWeight: 600 }}>No Active Customer Matches</div>
             <div style={{ fontSize: '12px', marginTop: '4px' }}>
-              No current enquiries in the database align with this unit's price or configuration.
+              No current enquiries align with this unit's price or configuration.
             </div>
           </div>
         ) : (

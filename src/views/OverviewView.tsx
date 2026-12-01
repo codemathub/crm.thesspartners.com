@@ -146,7 +146,7 @@ export const OverviewView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ on
             </h1>
           </div>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '4px', margin: 0 }}>
-            Live authoritative metrics across MongoDB Atlas collections. Click any tile to review underlying records.
+            Live overview across all active operations. Click any tile to review underlying records.
           </p>
         </div>
 
@@ -465,7 +465,7 @@ export const OverviewView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ on
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {loadingDrilldown ? (
               <div style={{ padding: '32px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
-                Querying MongoDB Atlas database...
+                Loading records...
               </div>
             ) : drilldownItems.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>

@@ -173,7 +173,7 @@ export const ReportsView: React.FC = () => {
             Executive Performance & Company Reporting Analytics
           </h1>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '4px', marginBottom: 0 }}>
-            Authoritative breakdown of executive conversion rates, field activity throughput, and property inventory turnover.
+            Live breakdown of executive conversion rates, field activity throughput, and property inventory turnover.
           </p>
         </div>
 
@@ -372,7 +372,7 @@ export const ReportsView: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {loadingDrilldown ? (
               <div style={{ padding: '32px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
-                Querying database records...
+                Loading records...
               </div>
             ) : drilldownItems.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>

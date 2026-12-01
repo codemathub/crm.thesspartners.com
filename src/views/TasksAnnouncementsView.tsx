@@ -243,7 +243,7 @@ export const TasksAnnouncementsView: React.FC = () => {
             Operational Directives & Broadcast Notices
           </h2>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, margin: '4px 0 0 0' }}>
-            Authoritative SLA dispatch, key custody verification, and company-wide notices
+            SLA dispatch, key custody verification, and company-wide notices
           </p>
         </div>
 

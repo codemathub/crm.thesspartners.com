@@ -139,7 +139,7 @@ export const SettingsView: React.FC = () => {
             Master Data & Society Settings
           </h1>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>
-            Database-managed dropdown values and unique society records. Read-only for Executive roles.
+            Managed dropdown values and unique society records. Read-only for Executive roles.
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export const SettingsView: React.FC = () => {
 
       {loading ? (
         <div style={{ padding: '40px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
-          Loading master records from database...
+          Loading master records...
         </div>
       ) : activeCategory === 'societies' ? (
         <Card title="Registered Societies" subtitle={`Total registered societies: ${societies.length}`}>
