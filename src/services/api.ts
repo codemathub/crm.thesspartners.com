@@ -655,6 +655,10 @@ export const api = {
     request<any>(`/enquiries/${enquiryId}/restore`, { method: 'POST' }),
   deleteEnquiry: (enquiryId: string) =>
     request<any>(`/enquiries/${enquiryId}`, { method: 'DELETE' }),
+  deleteCustomer: (customerId: string) =>
+    request<any>(`/customers/${customerId}`, { method: 'DELETE' }),
+  deleteVisit: (visitId: string) =>
+    request<any>(`/visits/${visitId}`, { method: 'DELETE' }),
   closeVisitDeal: (visitId: string, data: { deal_amount?: number; final_remarks?: string } = {}) =>
     request<DealRecord>(`/visits/${visitId}/close-deal`, { method: 'POST', body: JSON.stringify(data) }),
   abortVisitDeal: (visitId: string, data: { reason: string; remarks?: string }) =>

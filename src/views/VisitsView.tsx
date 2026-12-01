@@ -13,6 +13,7 @@ import {
   AlertCircle,
   RefreshCw,
   CalendarCheck,
+  Trash2,
 } from 'lucide-react';
 import { api, Visit } from '../services/api';
 import { parseUtcDate } from '../utils/dateUtils';
@@ -393,6 +394,22 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               />
             </>
           )}
+          <Button
+            label=""
+            icon={<Trash2 size={13} />}
+            variant="danger"
+            size="sm"
+            title="Delete Visit"
+            onClick={async () => {
+              if (!confirm(`[Super Admin] Permanently delete visit #${v.visit_id}? This cannot be undone.`)) return;
+              try {
+                await api.deleteVisit(v.visit_id);
+                fetchVisits();
+              } catch (err: any) {
+                alert(`Delete failed: ${err.message}`);
+              }
+            }}
+          />
         </div>
       ),
     },

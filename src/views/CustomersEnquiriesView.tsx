@@ -428,6 +428,20 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     }
   };
 
+  const handleDeleteCustomer = async (customerId: string, customerName?: string) => {
+    if (!confirm(`[Super Admin] Permanently delete customer ${customerName || customerId} and all linked enquiries/visits? This cannot be undone.`)) return;
+    try {
+      await api.deleteCustomer(customerId);
+      if (customer360Id === customerId) {
+        setCustomer360Id(null);
+      }
+      fetchCustomers();
+      fetchEnquiries();
+    } catch (err: any) {
+      alert(`Delete failed: ${err.message}`);
+    }
+  };
+
   const resetCustomerForm = () => {
     setCustName('');
     setCustPhone('');
@@ -492,7 +506,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       key: 'actions',
       header: 'Actions',
       render: (c) => (
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div style={{ display: 'flex', gap: '6px' }} onClick={(ev) => ev.stopPropagation()}>
           <Button
             label="Details"
             icon={<Eye size={13} />}
@@ -501,6 +515,14 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             onClick={() => setCustomer360Id(c.customer_id)}
           />
           <Button label="+ Enquiry" variant="primary" size="sm" onClick={() => openAddEnquiryForCustomer(c.customer_id, c.name)} />
+          <Button
+            label=""
+            icon={<Trash2 size={13} />}
+            variant="danger"
+            size="sm"
+            title="Delete Customer"
+            onClick={() => handleDeleteCustomer(c.customer_id, c.name)}
+          />
         </div>
       ),
     },

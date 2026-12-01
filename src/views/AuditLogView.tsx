@@ -240,6 +240,14 @@ export const AuditLogView: React.FC = () => {
           color: '#115E59',
           label: 'Client Registered',
         };
+      case 'customer.deleted':
+        return {
+          icon: <Trash2 size={15} color="#DC2626" />,
+          bg: '#FEE2E2',
+          border: '#FECACA',
+          color: '#991B1B',
+          label: 'Customer Deleted',
+        };
       case 'enquiry.created':
         return {
           icon: <FileText size={15} color="#4F46E5" />,
@@ -247,6 +255,22 @@ export const AuditLogView: React.FC = () => {
           border: '#C7D2FE',
           color: '#3730A3',
           label: 'Enquiry Logged',
+        };
+      case 'enquiry.deleted':
+        return {
+          icon: <Trash2 size={15} color="#DC2626" />,
+          bg: '#FEE2E2',
+          border: '#FECACA',
+          color: '#991B1B',
+          label: 'Enquiry Deleted',
+        };
+      case 'visit.deleted':
+        return {
+          icon: <Trash2 size={15} color="#DC2626" />,
+          bg: '#FEE2E2',
+          border: '#FECACA',
+          color: '#991B1B',
+          label: 'Visit Deleted',
         };
       default:
         return {
