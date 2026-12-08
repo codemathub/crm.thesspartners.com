@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAutoSync } from '../utils/useAutoSync';
 import { themeTokens } from '../theme/tokens';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -114,6 +115,8 @@ export const FollowupsView: React.FC = () => {
   useEffect(() => {
     fetchFollowUps();
   }, [activeTab]);
+
+  useAutoSync(fetchFollowUps, 20000);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

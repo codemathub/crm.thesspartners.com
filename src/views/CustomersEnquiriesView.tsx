@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAutoSync } from '../utils/useAutoSync';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -245,6 +246,11 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     fetchEnquiries();
     fetchCustomers();
   }, []);
+
+  useAutoSync(() => {
+    fetchEnquiries();
+    fetchCustomers();
+  }, 20000);
 
   useEffect(() => {
     const timer = setTimeout(() => {
