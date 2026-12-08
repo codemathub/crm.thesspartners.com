@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useAutoSync } from '../utils/useAutoSync';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -143,8 +142,6 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
     fetchVisits();
     fetchUsers();
   }, [activeTab, selectedDate]);
-
-  useAutoSync(fetchVisits, 20000);
 
   const handleCreateVisit = async (e: React.FormEvent) => {
     e.preventDefault();

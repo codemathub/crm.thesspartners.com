@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useAutoSync } from '../utils/useAutoSync';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -29,7 +28,7 @@ export const OverviewView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ on
   const [loadingDrilldown, setLoadingDrilldown] = useState(false);
 
   const fetchOverviewData = async () => {
-    if (!kpis) setLoading(true);
+    setLoading(true);
     try {
       const [kpiRes, execRes] = await Promise.all([
         api.getReportKPIs(),
@@ -47,8 +46,6 @@ export const OverviewView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ on
   useEffect(() => {
     fetchOverviewData();
   }, []);
-
-  useAutoSync(fetchOverviewData, 20000);
 
   const openDrilldown = async (title: string, metric: string) => {
     setDrilldownModal({ title, metric });

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useAutoSync } from '../utils/useAutoSync';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -66,8 +65,6 @@ export const AuditLogView: React.FC = () => {
   useEffect(() => {
     fetchAuditLogs(search, categoryFilter);
   }, [categoryFilter]);
-
-  useAutoSync(() => fetchAuditLogs(search, categoryFilter), 20000);
 
   // Live search debounce
   useEffect(() => {

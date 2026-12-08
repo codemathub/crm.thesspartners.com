@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useAutoSync } from '../utils/useAutoSync';
+﻿import React, { useState, useEffect } from 'react';
 import { themeTokens } from '../theme/tokens';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -105,8 +104,6 @@ export const TasksAnnouncementsView: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [statusFilter]);
-
-  useAutoSync(loadData, 20000);
 
   const handleDispatchTask = async (e: React.FormEvent) => {
     e.preventDefault();

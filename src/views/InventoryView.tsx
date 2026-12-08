@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useAutoSync } from '../utils/useAutoSync';
 import { formatDateTime } from '../utils/dateUtils';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -177,8 +176,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   useEffect(() => {
     fetchMasterData();
   }, []);
-
-  useAutoSync(fetchInventory, 20000);
 
   // Live filter auto-fetch on changes or search typing
   useEffect(() => {
