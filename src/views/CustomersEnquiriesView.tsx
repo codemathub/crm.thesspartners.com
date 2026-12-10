@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
 import { themeTokens } from '../theme/tokens';
-import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Sparkles, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
+import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
 import { api, validateMobileNumber } from '../services/api';
 import { parseUtcDate, formatDateTime, formatDate, formatTime } from '../utils/dateUtils';
 import { ExcelImportModal } from '../components/ExcelImportModal';
@@ -103,6 +103,12 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   const [selectedCustId, setSelectedCustId] = useState('');
   const [selectedCustName, setSelectedCustName] = useState('');
   const [lookingFor, setLookingFor] = useState('2 BHK');
+  const [enqFurnishing, setEnqFurnishing] = useState<'Semi' | 'Fully' | 'Raw'>('Semi');
+  const [moveInDate, setMoveInDate] = useState('');
+  const [enqLeadSource, setEnqLeadSource] = useState('Phone Call');
+  const [enqLeadOtherName, setEnqLeadOtherName] = useState('');
+  const [enqLeadOtherPhone, setEnqLeadOtherPhone] = useState('');
+  const [enqLeadOtherDetails, setEnqLeadOtherDetails] = useState('');
   const [transactionType, setTransactionType] = useState<'rent' | 'sale'>('rent');
   const [budgetMin, setBudgetMin] = useState<number | ''>(20000);
   const [budgetMax, setBudgetMax] = useState<number | ''>(25000);
@@ -126,8 +132,8 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
 
   // Property Matches Modal
   const [matchesModalEnquiry, setMatchesModalEnquiry] = useState<any | null>(null);
-  const [matchesList, setMatchesList] = useState<any[]>([]);
-  const [loadingMatches, setLoadingMatches] = useState(false);
+  const [matchesList] = useState<any[]>([]);
+  const [loadingMatches] = useState(false);
 
   // Schedule Showing from Matches Modal State
   const [scheduleShowingProp, setScheduleShowingProp] = useState<any | null>(null);
@@ -169,7 +175,8 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     }
   };
 
-  const openMatchesModal = async (enquiry: any) => {
+  /* Matches disabled per request
+  const _openMatchesModal = async (enquiry: any) => {
     setMatchesModalEnquiry(enquiry);
     setLoadingMatches(true);
     setMatchesList([]);
@@ -182,6 +189,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       setLoadingMatches(false);
     }
   };
+  */
 
   const fetchCustomers = async () => {
     setLoadingCustomers(true);
@@ -351,6 +359,14 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         customer_id: selectedCustId,
         transaction_type: transactionType,
         looking_for: lookingFor,
+        furnishing: enqFurnishing,
+        move_in_date: moveInDate || undefined,
+        lead_source: enqLeadSource,
+        lead_source_other: enqLeadSource === 'Other' ? {
+          name: enqLeadOtherName.trim() || undefined,
+          phone: enqLeadOtherPhone.trim() || undefined,
+          details: enqLeadOtherDetails.trim() || undefined,
+        } : undefined,
         preferred_locations: [locationPref],
         budget_min: Number(budgetMin),
         budget_max: Number(budgetMax),
@@ -662,6 +678,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             onClick={() => openEnquiryDetail(e)}
             title="Open Enquiry Details & Executive Timeline"
           />
+          {/* Matches disabled per request
           <Button
             label="Matches"
             icon={<Sparkles size={13} />}
@@ -669,6 +686,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             size="sm"
             onClick={() => openMatchesModal(e)}
           />
+          */}
           <Button
             label="Status"
             variant="outline"
@@ -1129,22 +1147,61 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Looking For (BHK) *</label>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Configuration *</label>
               <select
                 value={lookingFor}
                 onChange={(e) => setLookingFor(e.target.value)}
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
               >
-                <option value="1 BHK">1 BHK</option>
-                <option value="2 BHK">2 BHK</option>
-                <option value="2 BHK + 2T">2 BHK + 2T</option>
-                <option value="2 BHK + Study">2 BHK + Study</option>
-                <option value="3 BHK">3 BHK</option>
-                <option value="3 BHK + 3T">3 BHK + 3T</option>
-                <option value="Villa">Villa</option>
+                {['1 RK', '1 BHK', '2 BHK', '2 BHK + Study', '3 BHK', '3 BHK + 3T', '3 BHK + Study/Store', '4 BHK', 'Villa', 'Studio', 'Commercial Space'].map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
             </div>
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing *</label>
+              <select
+                value={enqFurnishing}
+                onChange={(e) => setEnqFurnishing(e.target.value as any)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+              >
+                <option value="Semi">Semi</option>
+                <option value="Fully">Fully</option>
+                <option value="Raw">Raw</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Move-in Date</label>
+              <input
+                type="date"
+                value={moveInDate}
+                onChange={(e) => setMoveInDate(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Lead Source *</label>
+              <select
+                value={enqLeadSource}
+                onChange={(e) => setEnqLeadSource(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+              >
+                {['Facebook Marketplace', 'Facebook Page', 'Insta', 'Phone Call', 'WhatsApp', 'Forum NBH', 'Forum MyGate', 'Reference', 'Other'].map((src) => (
+                  <option key={src} value={src}>{src}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {enqLeadSource === 'Other' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, padding: 10, background: '#F8FAFC', borderRadius: 8 }}>
+              <input placeholder="Name *" value={enqLeadOtherName} onChange={(e) => setEnqLeadOtherName(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+              <input placeholder="Phone Number" value={enqLeadOtherPhone} onChange={(e) => setEnqLeadOtherPhone(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+              <input placeholder="Details" value={enqLeadOtherDetails} onChange={(e) => setEnqLeadOtherDetails(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+            </div>
+          )}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
@@ -1467,6 +1524,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                     EXECUTIVE ACTIONS
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {/* Matches disabled per request
                     <Button
                       label="Smart Matches"
                       icon={<Sparkles size={13} />}
@@ -1477,6 +1535,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         openMatchesModal(enq);
                       }}
                     />
+                    */}
                     {!selectedEnquiryDetail.claimed_by && (
                       <Button
                         label="Claim Lead"

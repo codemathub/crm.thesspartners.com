@@ -50,6 +50,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [propTimeline, setPropTimeline] = useState<any[]>([]);
   const [policyOnly, setPolicyOnly] = useState(false);
   const [areaSqft, setAreaSqft] = useState('');
+  const [furnishing, setFurnishing] = useState<'Semi' | 'Fully' | 'Raw'>('Semi');
   const [generatedVia, setGeneratedVia] = useState('Phone Call');
   const [generatedViaOtherName, setGeneratedViaOtherName] = useState('');
   const [generatedViaOtherPhone, setGeneratedViaOtherPhone] = useState('');
@@ -258,6 +259,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         agent_phone: agentPhone.trim() || undefined,
         tenant_type: tenantType || undefined,
         area_sqft: areaSqft ? Number(areaSqft) : undefined,
+        furnishing,
         generated_via: generatedVia,
         generated_via_other: generatedVia === 'Other' ? {
           name: generatedViaOtherName.trim() || undefined,
@@ -726,16 +728,27 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Property Type (BHK) *</label>
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Property Type / Configuration *</label>
                 <select
                   value={propertyType}
                   onChange={(e) => setPropertyType(e.target.value)}
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
                 >
-                  {propertyTypes.map((pt) => (
-                    <option key={pt.id} value={pt.value}>{pt.value}</option>
+                  {(propertyTypes.length > 0 ? propertyTypes.map((pt) => pt.value) : ['1 RK', '1 BHK', '2 BHK', '2 BHK + Study', '3 BHK', '3 BHK + 3T', '3 BHK + Study/Store', '4 BHK', 'Villa', 'Studio', 'Commercial Space']).map((val) => (
+                    <option key={val} value={val}>{val}</option>
                   ))}
-                  {propertyTypes.length === 0 && <option value="2 BHK">2 BHK</option>}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing *</label>
+                <select
+                  value={furnishing}
+                  onChange={(e) => setFurnishing(e.target.value as any)}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                >
+                  <option value="Semi">Semi</option>
+                  <option value="Fully">Fully</option>
+                  <option value="Raw">Raw</option>
                 </select>
               </div>
 
