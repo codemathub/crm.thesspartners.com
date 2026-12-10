@@ -43,14 +43,12 @@ export const AuditLogView: React.FC = () => {
   const fetchAuditLogs = async (query = search, category = categoryFilter) => {
     setLoading(true);
     try {
-      let eventTypeParam: string | undefined = undefined;
-      if (category !== 'all') {
-        eventTypeParam = category;
-      }
-
+      const catList = ['enquiry', 'properties', 'users', 'admin', 'policy', 'deletions'];
+      const isCategory = catList.includes(category);
       const res = await api.getAuditLogs({
         search: query.trim() || undefined,
-        event_type: eventTypeParam,
+        category: isCategory ? category : undefined,
+        event_type: !isCategory && category !== 'all' ? category : undefined,
         limit: 150,
       });
       setEvents(res.items || []);
@@ -530,13 +528,13 @@ export const AuditLogView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: `All Activities (${totalCount})` },
+              { id: 'enquiry', label: '📋 Enquiries' },
+              { id: 'properties', label: '🏢 Properties' },
+              { id: 'users', label: '👥 Users / Executives' },
+              { id: 'admin', label: '🛡️ Admin' },
+              { id: 'policy', label: '📜 Policy Property' },
               { id: 'deletions', label: '🗑️ Deletions' },
-              { id: 'user.', label: '👥 Team & Users' },
               { id: 'auth.', label: '🔐 Security & Access' },
-              { id: 'property.', label: '🏢 Property Inventory' },
-              { id: 'customer.', label: '👤 Customers' },
-              { id: 'enquiry.', label: '📋 Enquiries' },
-              { id: 'visit.', label: '🚗 Site Visits' },
             ].map((cat) => {
               const active = categoryFilter === cat.id;
               return (

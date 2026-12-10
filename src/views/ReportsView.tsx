@@ -35,15 +35,19 @@ export const ReportsView: React.FC = () => {
     }
   };
 
+  const [revenue, setRevenue] = useState<any>(null);
+
   const fetchReports = async () => {
     setLoading(true);
     try {
-      const [kpiRes, execRes] = await Promise.all([
+      const [kpiRes, execRes, revRes] = await Promise.all([
         api.getReportKPIs(),
         api.getExecutivePerformance(),
+        api.getRevenueReport().catch(() => null),
       ]);
       setKpis(kpiRes);
       setExecutives(execRes.items || []);
+      setRevenue(revRes);
     } catch (err) {
       console.error('Failed to load reports:', err);
     } finally {
@@ -86,33 +90,44 @@ export const ReportsView: React.FC = () => {
       render: (e) => <Badge label={e.role.toUpperCase()} variant={e.role === 'Admin' ? 'info' : 'primary'} />,
     },
     {
-      key: 'assigned_enquiries',
-      header: 'Pipeline Leads',
-      render: (e) => <span style={{ fontWeight: 600 }}>{e.assigned_enquiries}</span>,
+      key: 'inventories_added',
+      header: 'Inv. Added',
+      render: (e) => <span style={{ fontWeight: 600 }}>{e.inventories_added ?? 0}</span>,
+    },
+    {
+      key: 'enquiries_added',
+      header: 'Enq. Added',
+      render: (e) => <span style={{ fontWeight: 600 }}>{e.enquiries_added ?? 0}</span>,
+    },
+    {
+      key: 'followups_done',
+      header: 'Follow-ups',
+      render: (e) => <span style={{ fontWeight: 600 }}>{e.followups_done ?? 0}</span>,
+    },
+    {
+      key: 'visits_claimed',
+      header: 'Visits Claimed',
+      render: (e) => <span style={{ fontWeight: 600 }}>{e.visits_claimed ?? 0}</span>,
     },
     {
       key: 'completed_visits',
-      header: 'Field Visits',
+      header: 'Visits Done',
       render: (e) => <span style={{ fontWeight: 600, color: '#2563EB' }}>{e.completed_visits}</span>,
     },
     {
-      key: 'pending_tasks',
-      header: 'Active Tasks',
-      render: (e) => <span style={{ fontWeight: 600 }}>{e.pending_tasks}</span>,
-    },
-    {
-      key: 'overdue_followups',
-      header: 'Overdue Follow-ups',
-      render: (e) => (
-        <span style={{ fontWeight: 700, color: e.overdue_followups > 0 ? themeTokens.colors.danger : '#059669' }}>
-          {e.overdue_followups}
-        </span>
-      ),
+      key: 'tasks_completed',
+      header: 'Tasks Done',
+      render: (e) => <span style={{ fontWeight: 600 }}>{e.tasks_completed ?? 0}</span>,
     },
     {
       key: 'closed_deals',
       header: 'Deals Closed',
       render: (e) => <span style={{ fontWeight: 800, color: '#047857' }}>{e.closed_deals}</span>,
+    },
+    {
+      key: 'deals_failed',
+      header: 'Deals Failed',
+      render: (e) => <span style={{ fontWeight: 700, color: '#DC2626' }}>{e.deals_failed ?? 0}</span>,
     },
     {
       key: 'total_deal_volume',
@@ -290,7 +305,7 @@ export const ReportsView: React.FC = () => {
             {kpis?.overdue_followups || 0}
           </div>
           <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>
-            SLA Breached
+            Pending Action
           </div>
         </div>
 
@@ -306,6 +321,31 @@ export const ReportsView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Revenue Breakdown (Daily / Weekly / Monthly / Yearly) */}
+      {revenue && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+          {[
+            { key: 'daily', label: 'TODAY REVENUE', color: '#0284C7' },
+            { key: 'weekly', label: 'WEEKLY REVENUE', color: '#2563EB' },
+            { key: 'monthly', label: 'MONTHLY REVENUE', color: '#047857' },
+            { key: 'yearly', label: 'YEARLY REVENUE', color: '#7C3AED' },
+          ].map((item) => {
+            const d = revenue[item.key] || { total: 0, count: 0 };
+            return (
+              <div key={item.key} style={{ backgroundColor: '#FFFFFF', padding: '16px', borderRadius: '10px', border: `1px solid ${themeTokens.colors.border}` }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, color: themeTokens.colors.textSecondary }}>{item.label}</div>
+                <div style={{ fontSize: '22px', fontWeight: 800, color: item.color, marginTop: '4px' }}>
+                  ₹{Number(d.total || 0).toLocaleString('en-IN')}
+                </div>
+                <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>
+                  {d.count || 0} Deals
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Inventory Status Composition */}
       <div style={{ backgroundColor: '#FFFFFF', padding: '20px', borderRadius: '12px', border: `1px solid ${themeTokens.colors.border}` }}>

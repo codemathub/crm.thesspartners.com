@@ -15,6 +15,8 @@ import {
   Bell,
   Search,
   KeyRound,
+  FileCheck2,
+  Award,
 } from 'lucide-react';
 import { OverviewView } from './views/OverviewView';
 import { UsersView } from './views/UsersView';
@@ -28,6 +30,8 @@ import { AuditLogView } from './views/AuditLogView';
 import { ArchivesView } from './views/ArchivesView';
 import { SettingsView } from './views/SettingsView';
 import { ReportsView } from './views/ReportsView';
+import { ClosingDealsView } from './views/ClosingDealsView';
+import { ClosedDealsView } from './views/ClosedDealsView';
 import { LoginView } from './views/LoginView';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { Customer360Modal } from './components/Customer360Modal';
@@ -44,6 +48,8 @@ export type NavItem =
   | 'visits'
   | 'followups'
   | 'tasks'
+  | 'closing-deals'
+  | 'closed-deals'
   | 'audit'
   | 'archives'
   | 'reports'
@@ -124,15 +130,17 @@ export const App: React.FC = () => {
 
   const allNavMenuItems: { key: NavItem; label: string; icon: React.ReactNode; badge?: number; roles: string[] }[] = [
     { key: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} />, roles: ['super_admin', 'admin', 'executive'] },
-    { key: 'inventory', label: 'Property Inventory', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive'] },
+    { key: 'inventory', label: 'Property Inventory', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
     { key: 'customers', label: 'Customers & Enquiries', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
-    { key: 'visits', label: 'Visits Schedule', icon: <Calendar size={18} />, roles: ['super_admin', 'admin', 'executive'] },
+    { key: 'visits', label: 'Visits Schedule', icon: <Calendar size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
     { key: 'followups', label: 'Follow-ups', icon: <Clock size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'tasks', label: 'Tasks & Notices', icon: <Bell size={18} />, roles: ['super_admin', 'admin', 'executive'] },
+    { key: 'closing-deals', label: 'Closing Deals', icon: <FileCheck2 size={18} />, roles: ['super_admin', 'admin', 'executive'] },
+    { key: 'closed-deals', label: 'Closed Deals', icon: <Award size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'users', label: 'Users & Staff', icon: <Users size={18} />, roles: ['super_admin', 'admin'] },
     { key: 'password-reset-queue', label: 'Password Reset Queue', icon: <KeyRound size={18} />, badge: pendingResetCount, roles: ['super_admin'] },
     { key: 'reports', label: 'Reports', icon: <BarChart3 size={18} />, roles: ['super_admin', 'admin'] },
-    { key: 'audit', label: 'Activity Log', icon: <History size={18} />, roles: ['super_admin'] },
+    { key: 'audit', label: 'Activity Log', icon: <History size={18} />, roles: ['super_admin', 'admin'] },
     { key: 'archives', label: 'Archives', icon: <Archive size={18} />, roles: ['super_admin'] },
     { key: 'settings', label: 'Master Data / Settings', icon: <Settings size={18} />, roles: ['super_admin'] },
   ];
@@ -184,6 +192,10 @@ export const App: React.FC = () => {
         return <FollowupsView />;
       case 'tasks':
         return <TasksAnnouncementsView />;
+      case 'closing-deals':
+        return <ClosingDealsView userRole={currentUser?.role} />;
+      case 'closed-deals':
+        return <ClosedDealsView userRole={currentUser?.role} />;
       case 'archives':
         return <ArchivesView />;
       case 'reports':

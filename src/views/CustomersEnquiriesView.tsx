@@ -22,7 +22,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   onClearInitialCustomerId,
   userRole,
 }) => {
-  const isSuperAdmin = userRole === 'super_admin';
+  const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
+  const [enqMeetings, setEnqMeetings] = useState<any[]>([]);
+  const [meetingModalOpen, setMeetingModalOpen] = useState(false);
+  const [meetingPropId, setMeetingPropId] = useState('');
+  const [meetingDate, setMeetingDate] = useState('');
+  const [meetingNotes, setMeetingNotes] = useState('');
+  const [conversionType, setConversionType] = useState<'direct_property' | 'broker_outer'>('direct_property');
+  const [tokenAmount, setTokenAmount] = useState<number | ''>('');
+  const [tokenReceived, setTokenReceived] = useState(false);
+  const [tokenReceiptShared, setTokenReceiptShared] = useState(false);
   const [activeTab, setActiveTab] = useState<'customers' | 'enquiries'>('enquiries');
 
   // Customer State & Filters
@@ -379,10 +388,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         }
         await api.closeEnquiryDeal(statusModalEnquiry.enquiry_id, {
           property_id: dealPropertyId.trim().toUpperCase(),
+          conversion_type: conversionType,
           deal_amount: dealAmount ? Number(dealAmount) : undefined,
+          token_amount: tokenAmount ? Number(tokenAmount) : undefined,
+          token_checklist: {
+            token_received: tokenReceived,
+            token_receipt_shared: tokenReceiptShared,
+          },
           final_remarks: statusNotes.trim() || undefined,
         });
-        alert(`Deal closed successfully! Property '${dealPropertyId.trim().toUpperCase()}' status updated to ${statusModalEnquiry.transaction_type === 'rent' ? 'Rented' : 'Sold'}.`);
+        alert(`Deal moved to Closing Deals! Property '${dealPropertyId.trim().toUpperCase()}' updated.`);
       } else if (newStatus === 'aborted') {
         if (!abortReason.trim()) {
           alert('Please provide a mandatory abort reason.');
@@ -1452,6 +1467,32 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         openMatchesModal(enq);
                       }}
                     />
+                    {!selectedEnquiryDetail.claimed_by && (
+                      <Button
+                        label="Claim Lead"
+                        variant="primary"
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await api.claimEnquiry(selectedEnquiryDetail.enquiry_id);
+                            alert('Lead claimed and locked to your profile!');
+                            fetchEnquiries();
+                          } catch (err: any) {
+                            alert(err.message || 'Could not claim lead');
+                          }
+                        }}
+                      />
+                    )}
+                    <Button
+                      label="Schedule Meeting"
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        setMeetingModalOpen(true);
+                        const res = await api.getMeetings({ enquiry_id: selectedEnquiryDetail.enquiry_id }).catch(() => ({ items: [] }));
+                        setEnqMeetings(res.items || []);
+                      }}
+                    />
                     <Button
                       label="Update Status"
                       variant="outline"
@@ -1653,11 +1694,22 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             {newStatus === 'deal_closed' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', backgroundColor: '#ECFDF5', borderRadius: '6px', border: '1px solid #A7F3D0' }}>
                 <div style={{ fontSize: '11px', fontWeight: 700, color: '#065F46' }}>
-                  ✓ Deal Closure Auto-Lifecycle: Selected property will automatically update to {statusModalEnquiry.transaction_type === 'rent' ? 'RENTED' : 'SOLD'}.
+                  ✓ Deal Closure Flow: Moves to Closing Deals tab & updates property to {statusModalEnquiry.transaction_type === 'rent' ? 'RENTED' : 'SOLD'}.
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Conversion Path</label>
+                  <select
+                    value={conversionType}
+                    onChange={(e) => setConversionType(e.target.value as any)}
+                    style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #059669', fontSize: '13px' }}
+                  >
+                    <option value="direct_property">Direct Inventory Property</option>
+                    <option value="broker_outer">Via Outer Broker (Enter OTHER if external)</option>
+                  </select>
                 </div>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px', color: '#065F46' }}>
-                    Closed Property ID * (e.g. ABCDE123)
+                    Closed Property ID * (e.g. ABCDE123 or OTHER)
                   </label>
                   <input
                     type="text"
@@ -1668,17 +1720,42 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #059669', fontSize: '13px' }}
                   />
                 </div>
-                <div>
-                  <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                    Agreed Closing Amount (₹)
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+                      Agreed Closing Amount (₹)
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Property price"
+                      value={dealAmount}
+                      onChange={(e) => setDealAmount(e.target.value ? Number(e.target.value) : '')}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+                      Token Amount (₹)
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Token ₹"
+                      value={tokenAmount}
+                      onChange={(e) => setTokenAmount(e.target.value ? Number(e.target.value) : '')}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                    />
+                  </div>
+                </div>
+                <div style={{ padding: 8, background: '#fff', borderRadius: 6, border: '1px dashed #059669', fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, color: '#065F46', marginBottom: 4 }}>Token Payment QR & 2-Step Checklist</div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', marginBottom: 4 }}>
+                    <input type="checkbox" checked={tokenReceived} onChange={(e) => setTokenReceived(e.target.checked)} />
+                    1. Token Payment Received via QR / UPI
                   </label>
-                  <input
-                    type="number"
-                    placeholder="Optional (defaults to property price)"
-                    value={dealAmount}
-                    onChange={(e) => setDealAmount(e.target.value ? Number(e.target.value) : '')}
-                    style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
-                  />
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={tokenReceiptShared} onChange={(e) => setTokenReceiptShared(e.target.checked)} />
+                    2. Token Receipt Shared with Client
+                  </label>
                 </div>
               </div>
             )}
@@ -1951,6 +2028,110 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               />
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* Schedule & Manage Meetings Modal */}
+      {meetingModalOpen && selectedEnquiryDetail && (
+        <Modal
+          isOpen={meetingModalOpen}
+          onClose={() => setMeetingModalOpen(false)}
+          title={`Meetings — ${selectedEnquiryDetail.enquiry_id}`}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!meetingPropId.trim() || !meetingDate) return;
+                try {
+                  await api.scheduleMeeting({
+                    enquiry_id: selectedEnquiryDetail.enquiry_id,
+                    property_id: meetingPropId.trim().toUpperCase(),
+                    scheduled_at: new Date(meetingDate).toISOString(),
+                    notes: meetingNotes.trim() || undefined,
+                  });
+                  setMeetingPropId('');
+                  setMeetingDate('');
+                  setMeetingNotes('');
+                  const res = await api.getMeetings({ enquiry_id: selectedEnquiryDetail.enquiry_id });
+                  setEnqMeetings(res.items || []);
+                  fetchEnquiries();
+                } catch (err: any) {
+                  alert(err.message || 'Could not schedule meeting');
+                }
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: '#F8FAFC', borderRadius: 8, border: '1px solid #E2E8F0' }}
+            >
+              <div style={{ fontSize: 12, fontWeight: 700 }}>Schedule New Meeting (1 active meeting per customer & property)</div>
+              <input
+                type="text"
+                placeholder="Property ID (e.g. PROP00001)"
+                value={meetingPropId}
+                onChange={(e) => setMeetingPropId(e.target.value.toUpperCase())}
+                required
+                style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }}
+              />
+              <input
+                type="datetime-local"
+                value={meetingDate}
+                onChange={(e) => setMeetingDate(e.target.value)}
+                required
+                style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }}
+              />
+              <input
+                type="text"
+                placeholder="Meeting notes / location"
+                value={meetingNotes}
+                onChange={(e) => setMeetingNotes(e.target.value)}
+                style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }}
+              />
+              <Button label="Schedule Meeting" variant="primary" size="sm" type="submit" />
+            </form>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
+              {enqMeetings.length === 0 ? (
+                <div style={{ fontSize: 12, color: '#64748B' }}>No meetings scheduled yet.</div>
+              ) : (
+                enqMeetings.map((m) => (
+                  <div key={m.id} style={{ padding: 10, borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                      <span>{m.id} • {m.property_label || m.property_id}</span>
+                      <span style={{ textTransform: 'uppercase', color: m.status === 'deal_closed' ? '#16A34A' : m.status === 'meeting_fail' ? '#DC2626' : '#1D4ED8' }}>{m.status}</span>
+                    </div>
+                    <div style={{ color: '#475569', margin: '4px 0' }}>{new Date(m.scheduled_at).toLocaleString()}</div>
+                    {(m.status === 'scheduled' || m.status === 'rescheduled') && (
+                      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                        <Button
+                          label="Deal Close"
+                          variant="primary"
+                          size="sm"
+                          onClick={async () => {
+                            await api.completeMeeting(m.id, { outcome: 'deal_closed' });
+                            setMeetingModalOpen(false);
+                            setStatusModalEnquiry(selectedEnquiryDetail);
+                            setNewStatus('deal_closed');
+                            setDealPropertyId(m.property_id);
+                          }}
+                        />
+                        <Button
+                          label="Meeting Fail"
+                          variant="danger"
+                          size="sm"
+                          onClick={async () => {
+                            const reason = prompt('Enter reason why meeting failed:');
+                            if (!reason || !reason.trim()) return;
+                            await api.completeMeeting(m.id, { outcome: 'meeting_fail', reason: reason.trim() });
+                            const res = await api.getMeetings({ enquiry_id: selectedEnquiryDetail.enquiry_id });
+                            setEnqMeetings(res.items || []);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </Modal>
       )}
 

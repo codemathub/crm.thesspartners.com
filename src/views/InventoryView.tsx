@@ -44,7 +44,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onOpenCustomer360: _onOpenCustomer360,
   userRole,
 }) => {
-  const isSuperAdmin = userRole === 'super_admin';
+  const isAdminOrSuper = ['super_admin', 'admin'].includes((userRole || '').toLowerCase());
+  const isSuperAdmin = isAdminOrSuper;
+  const [propTimeline, setPropTimeline] = useState<any[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -485,12 +487,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <Button
-            label="Import Excel"
-            variant="outline"
-            icon={<Upload size={14} />}
-            onClick={() => setImportModalOpen(true)}
-          />
+          {isAdminOrSuper && (
+            <Button
+              label="Import Excel"
+              variant="outline"
+              icon={<Upload size={14} />}
+              onClick={() => setImportModalOpen(true)}
+            />
+          )}
           <Button
             label={exporting ? 'Exporting...' : 'Export Excel'}
             variant="outline"
@@ -504,12 +508,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             icon={<RefreshCw size={14} />}
             onClick={() => fetchInventory()}
           />
-          <Button
-            label="Add Property"
-            variant="primary"
-            icon={<Plus size={14} />}
-            onClick={() => setAddModalOpen(true)}
-          />
+          {isAdminOrSuper && (
+            <Button
+              label="Add Property"
+              variant="primary"
+              icon={<Plus size={14} />}
+              onClick={() => setAddModalOpen(true)}
+            />
+          )}
         </div>
       </div>
 
@@ -992,6 +998,35 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   label={selectedProperty.transaction_type.toUpperCase()}
                   variant={selectedProperty.transaction_type === 'rent' ? 'primary' : 'warning'}
                 />
+                {(selectedProperty as any).is_verified ? (
+                  <Badge label="VERIFIED" variant="success" />
+                ) : (
+                  <Badge label="UNVERIFIED" variant="neutral" />
+                )}
+                {isAdminOrSuper && (
+                  <button
+                    onClick={async () => {
+                      const next = !(selectedProperty as any).is_verified;
+                      await api.verifyProperty(selectedProperty.property_id, next);
+                      setSelectedProperty({ ...selectedProperty, is_verified: next } as any);
+                      const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
+                      setPropTimeline(tl.items || []);
+                      fetchInventory();
+                    }}
+                    style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    {(selectedProperty as any).is_verified ? 'Unverify' : 'Mark Verified'}
+                  </button>
+                )}
+                <button
+                  onClick={async () => {
+                    const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
+                    setPropTimeline(tl.items || []);
+                  }}
+                  style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Load Activity Log
+                </button>
               </div>
 
               {/* Status Selector Dropdown */}
@@ -1002,7 +1037,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <div style={{ position: 'relative' }}>
                   <select
                     value={selectedProperty.status}
-                    disabled={updatingStatus}
+                    disabled={updatingStatus || !isAdminOrSuper}
                     onChange={(e) => handleStatusChange(selectedProperty.property_id, e.target.value)}
                     style={{
                       padding: '6px 12px',
@@ -1359,6 +1394,28 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Policy & Activity Timeline */}
+              {(selectedProperty as any).policy_plan && (
+                <div style={{ marginTop: 12, padding: 10, borderRadius: 8, background: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: 12 }}>
+                  <strong>7/15-Day Policy:</strong> {(selectedProperty as any).policy_plan} • Agreement: {(selectedProperty as any).policy_agreement_signed ? 'Signed' : 'Pending'} • Token: ₹{(selectedProperty as any).policy_token_amount || 0} ({(selectedProperty as any).policy_token_status || 'pending'})
+                </div>
+              )}
+
+              {propTimeline.length > 0 && (
+                <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F8FAFC', border: '1px solid #E2E8F0', maxHeight: 220, overflowY: 'auto' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: '#0F172A' }}>Property Activity Log ({propTimeline.length})</div>
+                  {propTimeline.map((ev) => (
+                    <div key={ev.id} style={{ padding: '6px 0', borderBottom: '1px solid #E2E8F0', fontSize: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+                        <span>{ev.event_type}</span>
+                        <span style={{ color: '#64748B', fontWeight: 400 }}>{new Date(ev.created_at).toLocaleString()}</span>
+                      </div>
+                      <div style={{ color: '#475569' }}>By {ev.actor_name}{ev.details?.message ? ` — ${ev.details.message}` : ''}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Custody & Showing Instructions Notes */}
               <div style={{ marginTop: '12px', padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}` }}>

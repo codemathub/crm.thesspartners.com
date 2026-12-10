@@ -23,7 +23,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
-  const [role, setRole] = useState<'admin' | 'executive'>('executive');
+  const [role, setRole] = useState<'admin' | 'executive' | 'field_executive'>('executive');
   const [password, setPassword] = useState('');
   const [submittingCreate, setSubmittingCreate] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -58,7 +58,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
     }
     setSubmittingCreate(true);
     try {
-      const assignedRole = currentUser?.role === 'super_admin' ? role : 'executive';
+      const assignedRole = currentUser?.role === 'super_admin' ? role : (role === 'admin' ? 'executive' : role);
       await api.createUserDirect({
         full_name: fullName.trim(),
         email: email.trim().toLowerCase(),
@@ -345,7 +345,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                 <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
                   Role *
                 </label>
-                {currentUser?.role === 'super_admin' ? (
+                {currentUser?.role === 'super_admin' || currentUser?.role === 'admin' ? (
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as any)}
@@ -358,8 +358,11 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                       boxSizing: 'border-box',
                     }}
                   >
-                    <option value="executive">Executive (Field Agent)</option>
-                    <option value="admin">Admin (Branch Manager)</option>
+                    <option value="executive">Executive (Leads & Deals)</option>
+                    <option value="field_executive">Field Sales (Visits Only)</option>
+                    {currentUser?.role === 'super_admin' && (
+                      <option value="admin">Admin (Branch Manager)</option>
+                    )}
                   </select>
                 ) : (
                   <div

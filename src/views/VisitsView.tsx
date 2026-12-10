@@ -31,7 +31,9 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   onClearTargetIds,
   userRole,
 }) => {
-  const isSuperAdmin = userRole === 'super_admin';
+  const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
+  const [timelineVisit, setTimelineVisit] = useState<Visit | null>(null);
+  const [timelineEvents, setTimelineEvents] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'open_pool' | 'today' | 'completed'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -355,6 +357,21 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       header: 'Actions',
       render: (v) => (
         <div style={{ display: 'flex', gap: '6px' }}>
+          {(v.status === 'scheduled' || v.status === 'rescheduled') && (
+            <Button
+              label="Confirm"
+              variant="primary"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await api.confirmVisit(v.visit_id);
+                  fetchVisits();
+                } catch (err: any) {
+                  alert(err.message || 'Could not confirm visit.');
+                }
+              }}
+            />
+          )}
           {v.status !== 'completed' && v.status !== 'cancelled' && (
             <>
               <Button
@@ -397,6 +414,20 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               />
             </>
           )}
+          <Button
+            label="Log"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              setTimelineVisit(v);
+              try {
+                const res = await api.getVisitTimeline(v.visit_id);
+                setTimelineEvents(res.items || []);
+              } catch {
+                setTimelineEvents([]);
+              }
+            }}
+          />
           {isSuperAdmin && (
             <Button
               label=""
@@ -952,6 +983,31 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               <Button label="Reassign" variant="primary" size="sm" />
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* Visit Activity Timeline Modal */}
+      {timelineVisit && (
+        <Modal
+          isOpen={!!timelineVisit}
+          onClose={() => setTimelineVisit(null)}
+          title={`Visit Activity Log — ${timelineVisit.visit_id}`}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 400, overflowY: 'auto' }}>
+            {timelineEvents.length === 0 ? (
+              <div style={{ color: '#64748b', fontSize: 13 }}>No activity events recorded yet.</div>
+            ) : (
+              timelineEvents.map((ev) => (
+                <div key={ev.id} style={{ padding: 10, borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
+                    <span>{ev.event_type}</span>
+                    <span style={{ color: '#64748b', fontWeight: 500 }}>{new Date(ev.created_at).toLocaleString()}</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#334155', marginTop: 4 }}>By: {ev.actor_name}</div>
+                </div>
+              ))
+            )}
+          </div>
         </Modal>
       )}
     </div>
