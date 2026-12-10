@@ -34,7 +34,9 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
   const [timelineVisit, setTimelineVisit] = useState<Visit | null>(null);
   const [timelineEvents, setTimelineEvents] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<'all' | 'open_pool' | 'today' | 'completed'>('all');
+  const [detailVisit, setDetailVisit] = useState<any | null>(null);
+  const [historyMonth, setHistoryMonth] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'all' | 'open_pool' | 'today' | 'completed' | 'history'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [total, setTotal] = useState(0);
@@ -116,6 +118,9 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
         params.date = todayStr;
       } else if (activeTab === 'completed') {
         params.tab = 'completed';
+      } else if (activeTab === 'history') {
+        params.tab = 'history';
+        if (historyMonth) params.month = historyMonth;
       } else if (activeTab === 'all') {
         params.tab = 'total';
       }
@@ -145,7 +150,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   useEffect(() => {
     fetchVisits();
     fetchUsers();
-  }, [activeTab, selectedDate]);
+  }, [activeTab, selectedDate, historyMonth]);
 
   const handleCreateVisit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,6 +422,20 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
             </>
           )}
           <Button
+            label="Details"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              setDetailVisit(v);
+              try {
+                const res = await api.getVisitTimeline(v.visit_id);
+                setTimelineEvents(res.items || []);
+              } catch {
+                setTimelineEvents([]);
+              }
+            }}
+          />
+          <Button
             label="Log"
             variant="outline"
             size="sm"
@@ -677,6 +696,8 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               { key: 'open_pool', label: `Open Claim Pool (${openClaimsCount})` },
               { key: 'today', label: `Today's Schedule (${todayVisitsCount})` },
               { key: 'completed', label: 'Completed' },
+              { key: 'completed', label: 'Completed' },
+              { key: 'history', label: 'All History' },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -698,20 +719,30 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
             ))}
           </div>
 
-          <div style={{ width: '260px' }}>
-            <input
-              placeholder="Search Visit ID, customer, property..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && fetchVisits()}
-              style={{
-                width: '100%',
-                padding: '7px 12px',
-                borderRadius: '6px',
-                border: `1px solid ${themeTokens.colors.border}`,
-                fontSize: '12px',
-              }}
-            />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {activeTab === 'history' && (
+              <input
+                type="month"
+                value={historyMonth}
+                onChange={(e) => setHistoryMonth(e.target.value)}
+                style={{ padding: '6px 10px', borderRadius: 6, border: `1px solid ${themeTokens.colors.border}`, fontSize: 12 }}
+              />
+            )}
+            <div style={{ width: '260px' }}>
+              <input
+                placeholder="Search Visit ID, customer, property..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchVisits()}
+                style={{
+                  width: '100%',
+                  padding: '7px 12px',
+                  borderRadius: '6px',
+                  border: `1px solid ${themeTokens.colors.border}`,
+                  fontSize: '12px',
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -985,6 +1016,40 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               <Button label="Reassign" variant="primary" size="sm" />
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* Full Visit Detail Modal */}
+      {detailVisit && (
+        <Modal
+          isOpen={!!detailVisit}
+          onClose={() => setDetailVisit(null)}
+          title={`Visit Full Details — ${detailVisit.visit_id}`}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+            <div style={{ padding: 10, background: '#F8FAFC', borderRadius: 8 }}>
+              <div><strong>Customer:</strong> {detailVisit.customer_name} ({detailVisit.customer_phone || '—'})</div>
+              <div><strong>Enquiry:</strong> {detailVisit.enquiry_id}</div>
+              <div><strong>Property:</strong> {detailVisit.property_id} — {detailVisit.property_society}</div>
+              {detailVisit.external_property_source && (
+                <div><strong>Outside Source:</strong> {detailVisit.external_property_source} (ID: {detailVisit.external_property_id || '—'}) — {detailVisit.external_property_details}</div>
+              )}
+              <div><strong>Scheduled:</strong> {new Date(detailVisit.scheduled_at).toLocaleString()}</div>
+              <div><strong>Status:</strong> {detailVisit.status?.toUpperCase()}</div>
+              {detailVisit.outcome && <div><strong>Outcome:</strong> {detailVisit.outcome}</div>}
+              {detailVisit.remarks && <div><strong>Remarks:</strong> {detailVisit.remarks}</div>}
+              {detailVisit.reschedule_reason && <div><strong>Reschedule Reason:</strong> {detailVisit.reschedule_reason}</div>}
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 12 }}>Activity Log ({timelineEvents.length})</div>
+            <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {timelineEvents.map((ev) => (
+                <div key={ev.id} style={{ padding: 8, borderRadius: 6, border: '1px solid #E2E8F0', fontSize: 12 }}>
+                  <div style={{ fontWeight: 700 }}>{ev.event_type} • {new Date(ev.created_at).toLocaleString()}</div>
+                  <div>By: {ev.actor_name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </Modal>
       )}
 

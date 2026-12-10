@@ -473,7 +473,8 @@ export const api = {
   // Visits & Schedule
   getVisits: (params: {
     status?: string;
-    tab?: 'total' | 'completed';
+    tab?: 'total' | 'completed' | 'history';
+    month?: string;
     claim_status?: string;
     my_visits?: boolean;
     open_claims_only?: boolean;
