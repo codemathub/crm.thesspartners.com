@@ -130,6 +130,12 @@ export const App: React.FC = () => {
 
   const userRole = (currentUser?.role || 'super_admin').toLowerCase();
 
+  useEffect(() => {
+    if (userRole === 'field_executive' && activeNav === 'overview') {
+      setActiveNav('visits');
+    }
+  }, [userRole, activeNav]);
+
   const allNavMenuItems: { key: NavItem; label: string; icon: React.ReactNode; badge?: number; roles: string[] }[] = [
     { key: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'inventory', label: 'Property Inventory', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
