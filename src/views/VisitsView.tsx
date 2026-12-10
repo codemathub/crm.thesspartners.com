@@ -364,21 +364,6 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       header: 'Actions',
       render: (v) => (
         <div style={{ display: 'flex', gap: '6px' }}>
-          {(v.status === 'scheduled' || v.status === 'rescheduled') && (
-            <Button
-              label="Confirm"
-              variant="primary"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await api.confirmVisit(v.visit_id);
-                  fetchVisits();
-                } catch (err: any) {
-                  alert(err.message || 'Could not confirm visit.');
-                }
-              }}
-            />
-          )}
           {v.status !== 'completed' && v.status !== 'cancelled' && (
             <>
               <Button
