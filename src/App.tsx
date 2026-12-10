@@ -32,6 +32,7 @@ import { SettingsView } from './views/SettingsView';
 import { ReportsView } from './views/ReportsView';
 import { ClosingDealsView } from './views/ClosingDealsView';
 import { ClosedDealsView } from './views/ClosedDealsView';
+import { MeetingsView } from './views/MeetingsView';
 import { LoginView } from './views/LoginView';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { Customer360Modal } from './components/Customer360Modal';
@@ -46,6 +47,7 @@ export type NavItem =
   | 'inventory'
   | 'customers'
   | 'visits'
+  | 'meetings'
   | 'followups'
   | 'tasks'
   | 'closing-deals'
@@ -133,6 +135,7 @@ export const App: React.FC = () => {
     { key: 'inventory', label: 'Property Inventory', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
     { key: 'customers', label: 'Customers & Enquiries', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'visits', label: 'Visits Schedule', icon: <Calendar size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
+    { key: 'meetings', label: 'Meetings', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'followups', label: 'Follow-ups', icon: <Clock size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'tasks', label: 'Tasks & Notices', icon: <Bell size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'closing-deals', label: 'Closing Deals', icon: <FileCheck2 size={18} />, roles: ['super_admin', 'admin', 'executive'] },
@@ -188,6 +191,8 @@ export const App: React.FC = () => {
             userRole={currentUser?.role}
           />
         );
+      case 'meetings':
+        return <MeetingsView userRole={currentUser?.role} />;
       case 'followups':
         return <FollowupsView />;
       case 'tasks':

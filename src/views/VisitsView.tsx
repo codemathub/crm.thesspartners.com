@@ -421,6 +421,38 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               />
             </>
           )}
+          {v.status === 'completed' && (v.outcome || '').toLowerCase().includes('interested') && !(v.outcome || '').toLowerCase().includes('not interested') && (
+            <Button
+              label="Schedule Meeting"
+              variant="primary"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await api.scheduleMeeting({
+                    enquiry_id: v.enquiry_id,
+                    property_id: v.property_id,
+                    visit_id: v.visit_id,
+                    scheduled_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+                    notes: `Meeting scheduled after interested visit #${v.visit_id}`,
+                  });
+                  alert(`Meeting scheduled for ${v.customer_name} on ${v.property_id}!`);
+                } catch (err: any) {
+                  alert(err.message || 'Could not schedule meeting');
+                }
+              }}
+            />
+          )}
+          {v.status === 'completed' && ((v.outcome || '').toLowerCase().includes('another') || (v.outcome || '').toLowerCase().includes('revisit')) && (
+            <Button
+              label="Schedule Another Showing"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEnquiryId(v.enquiry_id);
+                setScheduleModalOpen(true);
+              }}
+            />
+          )}
           <Button
             label="Details"
             variant="outline"
