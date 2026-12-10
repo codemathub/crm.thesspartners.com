@@ -36,6 +36,11 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   const [timelineEvents, setTimelineEvents] = useState<any[]>([]);
   const [detailVisit, setDetailVisit] = useState<any | null>(null);
   const [historyMonth, setHistoryMonth] = useState<string>('');
+  const [visitMode, setVisitMode] = useState<'self' | 'assign' | 'open'>('self');
+  const [isOtherProp, setIsOtherProp] = useState(false);
+  const [externalPropSource, setExternalPropSource] = useState('');
+  const [externalPropId, setExternalPropId] = useState('');
+  const [externalPropDetails, setExternalPropDetails] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'open_pool' | 'today' | 'completed' | 'history'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -154,8 +159,13 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
 
   const handleCreateVisit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!enquiryId.trim() || !propertyId.trim() || !scheduledAt) {
-      setScheduleError('Enquiry ID, Property ID, and Scheduled Date/Time are required.');
+    const targetPropId = isOtherProp ? 'OTHER' : propertyId.trim().toUpperCase();
+    if (!enquiryId.trim() || !targetPropId || !scheduledAt) {
+      setScheduleError('Enquiry ID, Property, and Scheduled Date/Time are required.');
+      return;
+    }
+    if (isOtherProp && (!externalPropSource.trim() || !externalPropDetails.trim())) {
+      setScheduleError('Please enter outside property source and full details.');
       return;
     }
     setSavingVisit(true);
@@ -163,13 +173,23 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
     try {
       await api.createVisit({
         enquiry_id: enquiryId.trim(),
-        property_id: propertyId.trim().toUpperCase(),
+        property_id: targetPropId,
         scheduled_at: new Date(scheduledAt).toISOString(),
-        assigned_to: assignedTo || undefined,
+        visit_mode: visitMode,
+        assigned_to: visitMode === 'assign' && assignedTo ? assignedTo : undefined,
+        external_property_label: isOtherProp ? `${externalPropSource.trim()} ${externalPropId.trim()}`.trim() : undefined,
+        external_property_source: isOtherProp ? externalPropSource.trim() : undefined,
+        external_property_id: isOtherProp ? externalPropId.trim() || undefined : undefined,
+        external_property_details: isOtherProp ? externalPropDetails.trim() : undefined,
         notes: visitNotes.trim() || undefined,
       });
       setScheduleModalOpen(false);
       resetScheduleForm();
+      setIsOtherProp(false);
+      setExternalPropSource('');
+      setExternalPropId('');
+      setExternalPropDetails('');
+      setVisitMode('self');
       fetchVisits();
     } catch (err: any) {
       setScheduleError(err.message || 'Failed to schedule visit.');
@@ -798,15 +818,32 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               helperText="Search client enquiries by typing 2-3 characters"
             />
 
-            <AutocompleteIdInput
-              label="Property ID (8-char)"
-              placeholder="Type 2-3 chars (e.g. AE, 203, ACE)..."
-              value={propertyId}
-              onChange={setPropertyId}
-              entityType="property"
-              required
-              helperText="Search properties by typing 2-3 characters of ID, Society, or Unit"
-            />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={() => setIsOtherProp(false)} style={{ flex: 1, padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', background: !isOtherProp ? '#1D4ED8' : '#fff', color: !isOtherProp ? '#fff' : '#0F172A', fontWeight: 600, fontSize: 12 }}>
+                Internal Property
+              </button>
+              <button type="button" onClick={() => setIsOtherProp(true)} style={{ flex: 1, padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', background: isOtherProp ? '#1D4ED8' : '#fff', color: isOtherProp ? '#fff' : '#0F172A', fontWeight: 600, fontSize: 12 }}>
+                Other (Outside Property)
+              </button>
+            </div>
+
+            {!isOtherProp ? (
+              <AutocompleteIdInput
+                label="Property ID (8-char)"
+                placeholder="Type 2-3 chars (e.g. AE, 203, ACE)..."
+                value={propertyId}
+                onChange={setPropertyId}
+                entityType="property"
+                required
+                helperText="Search properties by typing 2-3 characters of ID, Society, or Unit"
+              />
+            ) : (
+              <div style={{ padding: 10, background: '#F8FAFC', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <input placeholder="From where (Broker / Portal / Owner Name & Phone) *" value={externalPropSource} onChange={(e) => setExternalPropSource(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                <input placeholder="Outside Property ID / Unit No." value={externalPropId} onChange={(e) => setExternalPropId(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                <textarea rows={2} placeholder="Full details for Field Agent *" value={externalPropDetails} onChange={(e) => setExternalPropDetails(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+              </div>
+            )}
 
             <div>
               <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
@@ -822,21 +859,31 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                Assign Executive (Optional - Leave blank for Open Claim Pool)
-              </label>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Assignment Mode *</label>
               <select
-                value={assignedTo}
-                onChange={(e) => setAssignedTo(e.target.value)}
-                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                value={visitMode}
+                onChange={(e) => setVisitMode(e.target.value as any)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', marginBottom: 8 }}
               >
-                <option value="">Leave Unclaimed (Post to Open Executive Pool)</option>
-                {executives.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name} ({u.email}) - {u.role.toUpperCase()}
-                  </option>
-                ))}
+                <option value="self">Self (Assign to Me)</option>
+                <option value="assign">Assign to Field Sales / Executive</option>
+                <option value="open">Open Claim Pool</option>
               </select>
+              {visitMode === 'assign' && (
+                <select
+                  value={assignedTo}
+                  onChange={(e) => setAssignedTo(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                >
+                  <option value="">Select Field Sales / Executive...</option>
+                  {executives.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.full_name} ({u.email}) - {u.role.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div>
