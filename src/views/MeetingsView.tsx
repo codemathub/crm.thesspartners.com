@@ -223,7 +223,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                 {(m.status === 'scheduled' || m.status === 'rescheduled') && (
                   <>
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         setDealMeeting(m);
                         setOwnerAsk('');
                         setCustomerSays('');
@@ -231,6 +231,12 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                         setTokenAmount('');
                         setTokenReceived(false);
                         setTokenReceiptShared(false);
+                        if (m.property_id && m.property_id !== 'OTHER') {
+                          try {
+                            const prop = await api.getProperty(m.property_id);
+                            if (prop?.expected_amount) setOwnerAsk(String(prop.expected_amount));
+                          } catch {}
+                        }
                       }}
                       style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '7px 10px', borderRadius: 8, border: 'none', background: '#16A34A', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                     >
@@ -295,6 +301,10 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
             <input placeholder="Customer Says (Offer / Notes)" value={customerSays} onChange={(e) => setCustomerSays(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <input type="number" placeholder="Final Price (₹)" value={finalPrice} onChange={(e) => setFinalPrice(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <input type="number" placeholder="Token Amount (₹)" value={tokenAmount} onChange={(e) => setTokenAmount(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
+            <div style={{ padding: 10, borderRadius: 8, background: '#F8FAFC', border: '1px dashed #1D4ED8', textAlign: 'center', fontSize: 12, color: '#1E293B' }}>
+              <strong>Company Payment QR / UPI Slot</strong>
+              <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Scan G² Brothers Payment QR before ticking checklist</div>
+            </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <input type="checkbox" checked={tokenReceived} onChange={(e) => setTokenReceived(e.target.checked)} />
               Token Payment Received (QR / UPI)
