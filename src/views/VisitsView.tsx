@@ -115,7 +115,9 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       } else if (activeTab === 'today') {
         params.date = todayStr;
       } else if (activeTab === 'completed') {
-        params.status = 'completed';
+        params.tab = 'completed';
+      } else if (activeTab === 'all') {
+        params.tab = 'total';
       }
 
       const res = await api.getVisits(params);
@@ -133,7 +135,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   const fetchUsers = async () => {
     try {
       const res = await api.getUsers();
-      const execs = res.filter((u: any) => u.role === 'executive' || u.role === 'admin');
+      const execs = res.filter((u: any) => ['executive', 'field_executive', 'admin'].includes(u.role));
       setExecutives(execs);
     } catch {
       // ignore

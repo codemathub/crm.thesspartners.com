@@ -32,6 +32,9 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   const [tokenAmount, setTokenAmount] = useState<number | ''>('');
   const [tokenReceived, setTokenReceived] = useState(false);
   const [tokenReceiptShared, setTokenReceiptShared] = useState(false);
+  const [ownerAsk, setOwnerAsk] = useState<number | ''>('');
+  const [customerSays, setCustomerSays] = useState('');
+  const [finalPrice, setFinalPrice] = useState<number | ''>('');
   const [activeTab, setActiveTab] = useState<'customers' | 'enquiries'>('enquiries');
 
   // Customer State & Filters
@@ -88,7 +91,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   const [custAltPhone, setCustAltPhone] = useState('');
   const [custWaPhone, setCustWaPhone] = useState('');
   const [custType, setCustType] = useState('tenant');
-  const [custPriority, setCustPriority] = useState('warm');
+  const [custPriority, setCustPriority] = useState('urgent');
   const [custNotes, setCustNotes] = useState('');
   const [sharedReason, setSharedReason] = useState('');
   const [duplicateWarning, setDuplicateWarning] = useState<any | null>(null);
@@ -389,7 +392,10 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         await api.closeEnquiryDeal(statusModalEnquiry.enquiry_id, {
           property_id: dealPropertyId.trim().toUpperCase(),
           conversion_type: conversionType,
-          deal_amount: dealAmount ? Number(dealAmount) : undefined,
+          deal_amount: finalPrice ? Number(finalPrice) : (dealAmount ? Number(dealAmount) : undefined),
+          owner_ask: ownerAsk ? Number(ownerAsk) : undefined,
+          customer_says: customerSays.trim() || undefined,
+          final_price: finalPrice ? Number(finalPrice) : undefined,
           token_amount: tokenAmount ? Number(tokenAmount) : undefined,
           token_checklist: {
             token_received: tokenReceived,
@@ -907,7 +913,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               </select>
 
               <div style={{ display: 'flex', gap: '6px' }}>
-                {['all', 'hot', 'warm', 'cold'].map((pri) => (
+                {['all', 'immediate', 'urgent', 'flexible'].map((pri) => (
                   <button
                     key={pri}
                     type="button"
@@ -924,7 +930,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                       textTransform: 'capitalize',
                     }}
                   >
-                    {pri === 'all' ? 'All Priority' : pri.toUpperCase()}
+                    {pri === 'all' ? 'All Urgency' : pri.toUpperCase()}
                   </button>
                 ))}
               </div>
@@ -1061,15 +1067,15 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Priority</label>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Urgency to Onboard</label>
               <select
                 value={custPriority}
                 onChange={(e) => setCustPriority(e.target.value as any)}
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
               >
-                <option value="hot">Hot</option>
-                <option value="warm">Warm</option>
-                <option value="cold">Cold</option>
+                <option value="immediate">Immediate</option>
+                <option value="urgent">Urgent</option>
+                <option value="flexible">Flexible</option>
               </select>
             </div>
           </div>
@@ -1719,6 +1725,38 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                     required
                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #059669', fontSize: '13px' }}
                   />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Owner Ask (₹)</label>
+                    <input
+                      type="number"
+                      placeholder="Auto-filled"
+                      value={ownerAsk}
+                      onChange={(e) => setOwnerAsk(e.target.value ? Number(e.target.value) : '')}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Customer Says</label>
+                    <input
+                      type="text"
+                      placeholder="Client offer/note"
+                      value={customerSays}
+                      onChange={(e) => setCustomerSays(e.target.value)}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Final Price (₹)</label>
+                    <input
+                      type="number"
+                      placeholder="Final ₹"
+                      value={finalPrice}
+                      onChange={(e) => setFinalPrice(e.target.value ? Number(e.target.value) : '')}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                    />
+                  </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div>

@@ -110,7 +110,9 @@ export const ClosedDealsView: React.FC<ClosedDealsViewProps> = ({ userRole = 'ad
               </div>
               <div style={{ background: '#f8fafc', padding: 10, borderRadius: 8, fontSize: 12, marginBottom: 12 }}>
                 <div><strong>Property:</strong> {d.property_id} ({d.property_society || 'External'})</div>
-                <div><strong>Amount:</strong> ₹{Number(d.deal_amount || 0).toLocaleString()} ({d.transaction_type?.toUpperCase()})</div>
+                <div><strong>Final Price:</strong> ₹{Number(d.final_price ?? d.deal_amount ?? 0).toLocaleString()} ({d.transaction_type?.toUpperCase()})</div>
+                {d.owner_ask != null && <div><strong>Owner Ask:</strong> ₹{Number(d.owner_ask).toLocaleString()}</div>}
+                {d.customer_says && <div><strong>Customer Says:</strong> {d.customer_says}</div>}
                 {d.tenure_months != null && (
                   <div><strong>Tenure:</strong> {d.tenure_months} mo (Lock-in: {d.lock_in_months || 0} mo)</div>
                 )}

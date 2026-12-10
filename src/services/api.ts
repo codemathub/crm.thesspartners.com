@@ -473,6 +473,7 @@ export const api = {
   // Visits & Schedule
   getVisits: (params: {
     status?: string;
+    tab?: 'total' | 'completed';
     claim_status?: string;
     my_visits?: boolean;
     open_claims_only?: boolean;
@@ -491,8 +492,18 @@ export const api = {
     return request<{ items: Visit[]; total: number; open_claims_count: number; today_visits_count: number }>(`/visits?${searchParams.toString()}`);
   },
   getVisit: (visitId: string) => request<Visit>(`/visits/${visitId}`),
-  createVisit: (data: { enquiry_id: string; property_id: string; scheduled_at: string; assigned_to?: string; notes?: string }) =>
-    request<Visit>('/visits', { method: 'POST', body: JSON.stringify(data) }),
+  createVisit: (data: {
+    enquiry_id: string;
+    property_id: string;
+    scheduled_at: string;
+    assigned_to?: string;
+    visit_mode?: 'assign' | 'self' | 'open';
+    external_property_label?: string;
+    external_property_source?: string;
+    external_property_id?: string;
+    external_property_details?: string;
+    notes?: string;
+  }) => request<Visit>('/visits', { method: 'POST', body: JSON.stringify(data) }),
   claimVisit: (visitId: string) =>
     request<Visit>(`/visits/${visitId}/claim`, { method: 'POST' }),
   completeVisit: (visitId: string, data: { outcome?: string; remarks?: string }) =>
@@ -508,7 +519,9 @@ export const api = {
   getFollowUps: (params: {
     range?: 'today' | 'upcoming' | 'overdue' | 'completed' | 'all';
     status?: string;
+    entity_type?: 'enquiry' | 'property';
     enquiry_id?: string;
+    property_id?: string;
     customer_id?: string;
     employee_id?: string;
     search?: string;
@@ -525,7 +538,9 @@ export const api = {
   },
   getFollowUp: (followupId: string) => request<FollowUp>(`/followups/${followupId}`),
   createFollowUp: (data: {
-    enquiry_id: string;
+    entity_type?: 'enquiry' | 'property';
+    enquiry_id?: string;
+    property_id?: string;
     scheduled_at: string;
     notes: string;
     responsible_employee?: string;
@@ -652,6 +667,8 @@ export const api = {
     request<DealRecord>(`/enquiries/${enquiryId}/close-deal`, { method: 'POST', body: JSON.stringify(data) }),
   verifyProperty: (propertyId: string, verified: boolean) =>
     request<any>(`/properties/${propertyId}/verify`, { method: 'POST', body: JSON.stringify({ is_verified: verified }) }),
+  updatePropertyVerificationChecklist: (propertyId: string, data: { photos_collected?: boolean; video_collected?: boolean; posted_listed?: boolean }) =>
+    request<any>(`/properties/${propertyId}/verify-checklist`, { method: 'POST', body: JSON.stringify(data) }),
   getPropertyTimeline: (propertyId: string) =>
     request<{ property_id: string; items: any[]; total: number }>(`/properties/${propertyId}/timeline`),
   claimEnquiry: (enquiryId: string) =>

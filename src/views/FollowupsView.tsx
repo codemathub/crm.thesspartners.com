@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 
 export const FollowupsView: React.FC = () => {
+  const [followupScope, setFollowupScope] = useState<'enquiry' | 'property'>('enquiry');
+  const [newPropertyId, setNewPropertyId] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'today' | 'overdue' | 'upcoming' | 'completed' | 'agenda'>('today');
   const [followups, setFollowups] = useState<FollowUp[]>([]);
   const [agenda, setAgenda] = useState<CalendarAgendaItem[]>([]);
@@ -96,6 +98,7 @@ export const FollowupsView: React.FC = () => {
         const rangeParam = activeTab === 'all' ? undefined : activeTab;
         const res = await api.getFollowUps({
           range: rangeParam,
+          entity_type: followupScope,
           search: search.trim() || undefined,
         });
         setFollowups(res.items);
@@ -113,7 +116,7 @@ export const FollowupsView: React.FC = () => {
 
   useEffect(() => {
     fetchFollowUps();
-  }, [activeTab]);
+  }, [activeTab, followupScope]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,19 +126,23 @@ export const FollowupsView: React.FC = () => {
   const handleCreateFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setScheduleError('');
-    if (!newEnquiryId.trim() || !newScheduledAt || !newNotes.trim()) {
+    const targetId = followupScope === 'property' ? newPropertyId.trim().toUpperCase() : newEnquiryId.trim().toUpperCase();
+    if (!targetId || !newScheduledAt || !newNotes.trim()) {
       setScheduleError('Please fill all required fields');
       return;
     }
     setSubmittingSchedule(true);
     try {
       await api.createFollowUp({
-        enquiry_id: newEnquiryId.trim().toUpperCase(),
+        entity_type: followupScope,
+        enquiry_id: followupScope === 'enquiry' ? targetId : undefined,
+        property_id: followupScope === 'property' ? targetId : undefined,
         scheduled_at: new Date(newScheduledAt).toISOString(),
         notes: newNotes.trim(),
       });
       setScheduleModalOpen(false);
       setNewEnquiryId('');
+      setNewPropertyId('');
       setNewScheduledAt('');
       setNewNotes('');
       fetchFollowUps();
@@ -478,6 +485,40 @@ export const FollowupsView: React.FC = () => {
         </div>
       </div>
 
+      {/* Scope Switch: Customer vs Inventory Follow-ups */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
+        <button
+          onClick={() => setFollowupScope('enquiry')}
+          style={{
+            padding: '8px 14px',
+            borderRadius: 8,
+            border: 'none',
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: 'pointer',
+            backgroundColor: followupScope === 'enquiry' ? themeTokens.colors.primaryDark : '#E2E8F0',
+            color: followupScope === 'enquiry' ? '#FFFFFF' : '#334155',
+          }}
+        >
+          Customer Follow-ups
+        </button>
+        <button
+          onClick={() => setFollowupScope('property')}
+          style={{
+            padding: '8px 14px',
+            borderRadius: 8,
+            border: 'none',
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: 'pointer',
+            backgroundColor: followupScope === 'property' ? themeTokens.colors.primaryDark : '#E2E8F0',
+            color: followupScope === 'property' ? '#FFFFFF' : '#334155',
+          }}
+        >
+          Inventory Follow-ups
+        </button>
+      </div>
+
       {/* KPI Cards Row Matching Stitch Styling */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
         <div
@@ -758,13 +799,15 @@ export const FollowupsView: React.FC = () => {
             )}
             <div>
               <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                Enquiry ID *
+                {followupScope === 'property' ? 'Property ID *' : 'Enquiry ID *'}
               </label>
               <input
                 type="text"
-                placeholder="e.g. ENQ00001"
-                value={newEnquiryId}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewEnquiryId(e.target.value)}
+                placeholder={followupScope === 'property' ? 'e.g. PROP00001' : 'e.g. ENQ00001'}
+                value={followupScope === 'property' ? newPropertyId : newEnquiryId}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  followupScope === 'property' ? setNewPropertyId(e.target.value) : setNewEnquiryId(e.target.value)
+                }
                 style={{
                   width: '100%',
                   padding: '8px 12px',

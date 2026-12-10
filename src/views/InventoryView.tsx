@@ -45,8 +45,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   userRole,
 }) => {
   const isAdminOrSuper = ['super_admin', 'admin'].includes((userRole || '').toLowerCase());
+  const canUpdateChecklist = ['super_admin', 'admin', 'executive'].includes((userRole || '').toLowerCase());
   const isSuperAdmin = isAdminOrSuper;
   const [propTimeline, setPropTimeline] = useState<any[]>([]);
+  const [policyOnly, setPolicyOnly] = useState(false);
+  const [areaSqft, setAreaSqft] = useState('');
+  const [generatedVia, setGeneratedVia] = useState('Phone Call');
+  const [generatedViaOtherName, setGeneratedViaOtherName] = useState('');
+  const [generatedViaOtherPhone, setGeneratedViaOtherPhone] = useState('');
+  const [generatedViaOtherDetails, setGeneratedViaOtherDetails] = useState('');
+  const [ownerGivingBrokerage, setOwnerGivingBrokerage] = useState(true);
+  const [is15DayPolicy, setIs15DayPolicy] = useState(false);
+  const [policyAgreementSigned, setPolicyAgreementSigned] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -247,6 +257,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         agent_name: agentName.trim() || undefined,
         agent_phone: agentPhone.trim() || undefined,
         tenant_type: tenantType || undefined,
+        area_sqft: areaSqft ? Number(areaSqft) : undefined,
+        generated_via: generatedVia,
+        generated_via_other: generatedVia === 'Other' ? {
+          name: generatedViaOtherName.trim() || undefined,
+          phone: generatedViaOtherPhone.trim() || undefined,
+          details: generatedViaOtherDetails.trim() || undefined,
+        } : undefined,
+        owner_giving_brokerage: ownerGivingBrokerage,
+        policy_plan: is15DayPolicy ? '15_days' : 'none',
+        policy_agreement_signed: is15DayPolicy ? policyAgreementSigned : false,
+        priority_status: is15DayPolicy && policyAgreementSigned ? 'top_priority' : 'normal',
         notes: notes.trim() || undefined,
       };
 
@@ -557,6 +578,22 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={() => setPolicyOnly(!policyOnly)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: `1px solid ${policyOnly ? '#1D4ED8' : themeTokens.colors.border}`,
+                backgroundColor: policyOnly ? '#1D4ED8' : themeTokens.colors.surface,
+                color: policyOnly ? '#FFFFFF' : themeTokens.colors.textPrimary,
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              15-Day Policy & Top Priority
+            </button>
             {/* Rent/Sale filter */}
             <select
               value={filterTransaction}
@@ -654,7 +691,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             Loading properties...
           </div>
         ) : (
-          <Table columns={columns} data={properties} keyExtractor={(p) => p.property_id} />
+          <Table columns={columns} data={policyOnly ? properties.filter((p: any) => p.policy_plan === '15_days' || p.priority_status === 'top_priority') : properties} keyExtractor={(p) => p.property_id} />
         )}
       </Card>
 
@@ -934,6 +971,51 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
                 />
               </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Built-up Area (Sq.ft)</label>
+                <input
+                  type="number"
+                  placeholder="e.g. 1450"
+                  value={areaSqft}
+                  onChange={(e) => setAreaSqft(e.target.value)}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Generated Via (Lead Source)</label>
+                <select
+                  value={generatedVia}
+                  onChange={(e) => setGeneratedVia(e.target.value)}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                >
+                  {['Facebook Marketplace', 'Facebook Page', 'Insta', 'Phone Call', 'WhatsApp', 'Forum NBH', 'Forum MyGate', 'Reference', 'Other'].map((src) => (
+                    <option key={src} value={src}>{src}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {generatedVia === 'Other' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 10, padding: 10, background: '#F8FAFC', borderRadius: 8 }}>
+                <input placeholder="Source / Person Name" value={generatedViaOtherName} onChange={(e) => setGeneratedViaOtherName(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+                <input placeholder="Phone Number" value={generatedViaOtherPhone} onChange={(e) => setGeneratedViaOtherPhone(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+                <input placeholder="Full Details" value={generatedViaOtherDetails} onChange={(e) => setGeneratedViaOtherDetails(e.target.value)} style={{ padding: 7, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 12 }} />
+              </div>
+            )}
+            <div style={{ marginTop: 12, padding: 10, borderRadius: 8, border: '1px solid #E2E8F0', background: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                <input type="checkbox" checked={is15DayPolicy} onChange={(e) => { setIs15DayPolicy(e.target.checked); if (!e.target.checked) setPolicyAgreementSigned(false); }} />
+                15-Day Guarantee Policy
+              </label>
+              {is15DayPolicy && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#1D4ED8', cursor: 'pointer', marginLeft: 18 }}>
+                  <input type="checkbox" checked={policyAgreementSigned} onChange={(e) => setPolicyAgreementSigned(e.target.checked)} />
+                  Agreement Signed (Auto-marks Top Priority)
+                </label>
+              )}
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                <input type="checkbox" checked={ownerGivingBrokerage} onChange={(e) => setOwnerGivingBrokerage(e.target.checked)} />
+                Owner Giving Brokerage
+              </label>
             </div>
           </div>
 
@@ -1396,7 +1478,40 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               </div>
 
               {/* Policy & Activity Timeline */}
-              {(selectedProperty as any).policy_plan && (
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 12 }}>
+                <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>Verification Checklist (Photos / Live Video / Posted)</div>
+                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                  {[
+                    { key: 'photos_collected', label: 'Photos Collected' },
+                    { key: 'video_collected', label: 'Live Video Collected' },
+                    { key: 'posted_listed', label: 'Posted / Listed' },
+                  ].map((item) => {
+                    const entry = ((selectedProperty as any).verification_checklist || {})[item.key] || {};
+                    return (
+                      <label key={item.key} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: canUpdateChecklist ? 'pointer' : 'default' }}>
+                        <input
+                          type="checkbox"
+                          disabled={!canUpdateChecklist}
+                          checked={!!entry.checked}
+                          onChange={async (e) => {
+                            const updated = await api.updatePropertyVerificationChecklist(selectedProperty.property_id, { [item.key]: e.target.checked });
+                            setSelectedProperty(updated);
+                            fetchInventory();
+                          }}
+                        />
+                        <span>{item.label}{entry.by_name ? ` (${entry.by_name})` : ''}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div style={{ marginTop: 8, fontSize: 11, color: '#475569' }}>
+                  Owner Giving Brokerage: <strong>{(selectedProperty as any).owner_giving_brokerage !== false ? 'Yes' : 'No'}</strong>
+                  {(selectedProperty as any).area_sqft ? ` • Built-up: ${(selectedProperty as any).area_sqft} sq.ft` : ''}
+                  {(selectedProperty as any).generated_via ? ` • Source: ${(selectedProperty as any).generated_via}` : ''}
+                </div>
+              </div>
+
+              {(selectedProperty as any).policy_plan && (selectedProperty as any).policy_plan !== 'none' && (
                 <div style={{ marginTop: 12, padding: 10, borderRadius: 8, background: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: 12 }}>
                   <strong>7/15-Day Policy:</strong> {(selectedProperty as any).policy_plan} • Agreement: {(selectedProperty as any).policy_agreement_signed ? 'Signed' : 'Pending'} • Token: ₹{(selectedProperty as any).policy_token_amount || 0} ({(selectedProperty as any).policy_token_status || 'pending'})
                 </div>
