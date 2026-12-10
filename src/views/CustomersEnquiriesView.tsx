@@ -1465,9 +1465,23 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                     <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
                       <div style={{ fontSize: '10px', color: '#64748B' }}>LOOKING FOR</div>
                       <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
-                        {selectedEnquiryDetail.looking_for}
+                        {selectedEnquiryDetail.looking_for} {selectedEnquiryDetail.furnishing ? `• ${selectedEnquiryDetail.furnishing}` : ''}
                       </div>
                     </div>
+                    <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
+                      <div style={{ fontSize: '10px', color: '#64748B' }}>URGENCY / MOVE-IN</div>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
+                        {(selectedEnquiryDetail.priority || 'urgent').toUpperCase()} {selectedEnquiryDetail.move_in_date ? `• ${selectedEnquiryDetail.move_in_date}` : ''}
+                      </div>
+                    </div>
+                    {selectedEnquiryDetail.lead_source && (
+                      <div style={{ gridColumn: '1 / -1', padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px', fontSize: 12 }}>
+                        <strong>Lead Source:</strong> {selectedEnquiryDetail.lead_source}
+                        {selectedEnquiryDetail.lead_source === 'Other' && selectedEnquiryDetail.lead_source_other && (
+                          <span> — {selectedEnquiryDetail.lead_source_other.name || '—'} {selectedEnquiryDetail.lead_source_other.phone ? `(${selectedEnquiryDetail.lead_source_other.phone})` : ''} {selectedEnquiryDetail.lead_source_other.details || ''}</span>
+                        )}
+                      </div>
+                    )}
 
                     <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
                       <div style={{ fontSize: '10px', color: '#64748B' }}>BUDGET RANGE</div>
