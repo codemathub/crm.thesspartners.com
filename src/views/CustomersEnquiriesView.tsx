@@ -719,18 +719,22 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             onClick={handleExport}
             disabled={exporting}
           />
-          <Button
-            label="New Customer Profile"
-            variant="outline"
-            icon={<UserPlus size={14} />}
-            onClick={() => setAddCustModal(true)}
-          />
-          <Button
-            label="New Customer + Enquiry"
-            variant="primary"
-            icon={<Plus size={14} />}
-            onClick={() => setAddCustModal(true)}
-          />
+          {isSuperAdmin && (
+            <>
+              <Button
+                label="New Customer Profile"
+                variant="outline"
+                icon={<UserPlus size={14} />}
+                onClick={() => setAddCustModal(true)}
+              />
+              <Button
+                label="New Customer + Enquiry"
+                variant="primary"
+                icon={<Plus size={14} />}
+                onClick={() => setAddCustModal(true)}
+              />
+            </>
+          )}
         </div>
       </div>
 
@@ -1921,13 +1925,39 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
 
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
                         <div style={{ display: 'flex', gap: '6px' }}>
-                          <Button
-                            label="Schedule Showing"
-                            variant="primary"
-                            size="sm"
-                            icon={<Calendar size={12} />}
-                            onClick={() => openScheduleFromMatch(prop)}
-                          />
+                          {enquiryTimeline.some((ev: any) => {
+                            const txt = String(ev?.details?.outcome || ev?.outcome || ev?.message || '').toLowerCase();
+                            return (txt.includes('interested') || txt.includes('meeting')) && !txt.includes('not interested');
+                          }) ? (
+                            <Button
+                              label="Schedule Meeting"
+                              variant="primary"
+                              size="sm"
+                              icon={<Calendar size={12} />}
+                              onClick={async () => {
+                                if (!matchesModalEnquiry) return;
+                                try {
+                                  await api.scheduleMeeting({
+                                    enquiry_id: matchesModalEnquiry.enquiry_id,
+                                    property_id: prop.property_id,
+                                    scheduled_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+                                    notes: `Meeting scheduled after interested visit`,
+                                  });
+                                  alert(`Meeting scheduled for ${matchesModalEnquiry.enquiry_id} on ${prop.property_id}!`);
+                                } catch (err: any) {
+                                  alert(err.message || 'Could not schedule meeting');
+                                }
+                              }}
+                            />
+                          ) : (
+                            <Button
+                              label="Schedule Showing"
+                              variant="primary"
+                              size="sm"
+                              icon={<Calendar size={12} />}
+                              onClick={() => openScheduleFromMatch(prop)}
+                            />
+                          )}
                           <Button
                             label="Close Deal"
                             variant="outline"
