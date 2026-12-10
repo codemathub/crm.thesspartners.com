@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import { AutocompleteIdInput } from '../components/AutocompleteIdInput';
 import { Calendar, Plus, Trash2, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 
 interface MeetingsViewProps {
@@ -274,8 +275,22 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
           <form onSubmit={handleSchedule} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 440, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Schedule Meeting</h2>
-            <input placeholder="Enquiry ID (e.g. ENQ00001)" value={enqId} onChange={(e) => setEnqId(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
-            <input placeholder="Property ID (e.g. PROP00001)" value={propId} onChange={(e) => setPropId(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
+            <AutocompleteIdInput
+              label="Target Enquiry / Client"
+              placeholder="Search enquiry ID, client, or phone..."
+              value={enqId}
+              onChange={setEnqId}
+              entityType="enquiry"
+              required
+            />
+            <AutocompleteIdInput
+              label="Property ID"
+              placeholder="Search property ID, society, unit..."
+              value={propId}
+              onChange={setPropId}
+              entityType="property"
+              required
+            />
             <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <input placeholder="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <textarea rows={2} placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />

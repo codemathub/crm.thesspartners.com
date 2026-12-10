@@ -1492,12 +1492,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               {/* Policy & Activity Timeline */}
               <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 12 }}>
-                <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>Verification Checklist (Photos / Live Video / Posted)</div>
+                <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>
+                  {(selectedProperty as any).policy_plan === '15_days'
+                    ? '15-Day Urgent Policy & Verification Checklist'
+                    : 'Verification Checklist (Photos & Live Video)'}
+                </div>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   {[
                     { key: 'photos_collected', label: 'Photos Collected' },
                     { key: 'video_collected', label: 'Live Video Collected' },
-                    { key: 'posted_listed', label: 'Posted / Listed' },
+                    ...(((selectedProperty as any).policy_plan === '15_days') ? [{ key: 'posted_listed', label: 'Posted / Listed (15-Day Urgent)' }] : []),
                   ].map((item) => {
                     const entry = ((selectedProperty as any).verification_checklist || {})[item.key] || {};
                     return (
