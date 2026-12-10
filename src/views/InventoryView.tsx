@@ -1520,8 +1520,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <div style={{ marginTop: 8, fontSize: 11, color: '#475569' }}>
                   Owner Giving Brokerage: <strong>{(selectedProperty as any).owner_giving_brokerage !== false ? 'Yes' : 'No'}</strong>
                   {(selectedProperty as any).area_sqft ? ` • Built-up: ${(selectedProperty as any).area_sqft} sq.ft` : ''}
+                  {(selectedProperty as any).furnishing ? ` • ${(selectedProperty as any).furnishing}` : ''}
                   {(selectedProperty as any).generated_via ? ` • Source: ${(selectedProperty as any).generated_via}` : ''}
                 </div>
+                {(selectedProperty as any).generated_via === 'Other' && (selectedProperty as any).generated_via_other && (
+                  <div style={{ marginTop: 6, fontSize: 11, color: '#0F172A' }}>
+                    <strong>Other Source:</strong> {(selectedProperty as any).generated_via_other.name || '—'} {(selectedProperty as any).generated_via_other.phone ? `(${(selectedProperty as any).generated_via_other.phone})` : ''} — {(selectedProperty as any).generated_via_other.details || ''}
+                  </div>
+                )}
               </div>
 
               {(selectedProperty as any).policy_plan && (selectedProperty as any).policy_plan !== 'none' && (
