@@ -532,8 +532,20 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       header: 'Priority',
       render: (c) => (
         <Badge
-          label={c.priority}
-          variant={c.priority === 'hot' ? 'danger' : c.priority === 'warm' ? 'warning' : 'neutral'}
+          label={
+            c.priority === 'immediate' || c.priority === 'hot'
+              ? 'Immediate'
+              : c.priority === 'urgent' || c.priority === 'warm'
+                ? 'Urgent'
+                : 'Flexible'
+          }
+          variant={
+            c.priority === 'immediate' || c.priority === 'hot'
+              ? 'danger'
+              : c.priority === 'urgent' || c.priority === 'warm'
+                ? 'warning'
+                : 'neutral'
+          }
         />
       ),
     },

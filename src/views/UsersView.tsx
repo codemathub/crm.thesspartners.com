@@ -190,17 +190,19 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
       header: 'Actions',
       render: (u) => (
         <div style={{ display: 'flex', gap: '6px' }}>
-          <Button
-            label={u.password_reset_requested ? 'Set New Pass' : 'Reset Pass'}
-            variant={u.password_reset_requested ? 'primary' : 'outline'}
-            size="sm"
-            icon={<KeyRound size={12} />}
-            onClick={() => {
-              setResetModalUser(u);
-              setNewPassword('');
-              setResetError('');
-            }}
-          />
+          {currentUser?.role === 'super_admin' && (
+            <Button
+              label={u.password_reset_requested ? 'Set New Pass' : 'Reset Pass'}
+              variant={u.password_reset_requested ? 'primary' : 'outline'}
+              size="sm"
+              icon={<KeyRound size={12} />}
+              onClick={() => {
+                setResetModalUser(u);
+                setNewPassword('');
+                setResetError('');
+              }}
+            />
+          )}
           {currentUser?.role === 'super_admin' && u.role !== 'super_admin' ? (
             <>
               {u.account_status === 'active' ? (
