@@ -580,22 +580,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={() => setPolicyOnly(!policyOnly)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: `1px solid ${policyOnly ? '#1D4ED8' : themeTokens.colors.border}`,
-                backgroundColor: policyOnly ? '#1D4ED8' : themeTokens.colors.surface,
-                color: policyOnly ? '#FFFFFF' : themeTokens.colors.textPrimary,
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              15-Day Policy & Top Priority
-            </button>
+            {isAdminOrSuper && (
+              <button
+                type="button"
+                onClick={() => setPolicyOnly(!policyOnly)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: `1px solid ${policyOnly ? '#1D4ED8' : themeTokens.colors.border}`,
+                  backgroundColor: policyOnly ? '#1D4ED8' : themeTokens.colors.surface,
+                  color: policyOnly ? '#FFFFFF' : themeTokens.colors.textPrimary,
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                15-Day Policy & Top Priority
+              </button>
+            )}
             {/* Rent/Sale filter */}
             <select
               value={filterTransaction}
@@ -1101,16 +1103,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 {isAdminOrSuper && (
                   <button
                     onClick={async () => {
-                      const next = !(selectedProperty as any).is_verified;
-                      await api.verifyProperty(selectedProperty.property_id, next);
-                      setSelectedProperty({ ...selectedProperty, is_verified: next } as any);
-                      const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
-                      setPropTimeline(tl.items || []);
-                      fetchInventory();
+                      try {
+                        if ((selectedProperty as any).is_verified) {
+                          const reason = window.prompt('Enter mandatory reason to revert verification:');
+                          if (!reason || reason.trim().length < 3) return;
+                          const updated = await api.revertPropertyVerification(selectedProperty.property_id, reason.trim());
+                          setSelectedProperty(updated);
+                        } else {
+                          const updated = await api.verifyProperty(selectedProperty.property_id, true);
+                          setSelectedProperty(updated);
+                        }
+                        const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
+                        setPropTimeline(tl.items || []);
+                        fetchInventory();
+                      } catch (err: any) {
+                        alert(err?.message || 'Verification action failed');
+                      }
                     }}
-                    style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                    style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: (selectedProperty as any).is_verified ? '#FEE2E2' : '#fff', color: (selectedProperty as any).is_verified ? '#DC2626' : '#0F172A', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
                   >
-                    {(selectedProperty as any).is_verified ? 'Unverify' : 'Mark Verified'}
+                    {(selectedProperty as any).is_verified ? 'Revert Verification' : 'Mark Verified'}
                   </button>
                 )}
                 <button
@@ -1490,18 +1502,59 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
               </div>
 
-              {/* Policy & Activity Timeline */}
+              {/* Verification Checklist */}
               <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 12 }}>
                 <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>
-                  {(selectedProperty as any).policy_plan === '15_days'
+                  {isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days'
                     ? '15-Day Urgent Policy & Verification Checklist'
                     : 'Verification Checklist (Photos & Live Video)'}
                 </div>
+                <div style={{ fontSize: 11, color: '#334155', marginBottom: 8 }}>
+                  Uploaded Photos: <strong>{((selectedProperty as any).property_images || []).length}</strong>
+                  {(selectedProperty as any).live_video_recorded ? ' • Live Video Attached' : ''}
+                </div>
+                {canUpdateChecklist && (
+                  <div style={{ marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={async (e) => {
+                        const files = Array.from(e.target.files || []);
+                        if (files.length === 0) return;
+                        try {
+                          const dataUrls = await Promise.all(
+                            files.slice(0, 5).map(
+                              (f) =>
+                                new Promise<string>((resolve, reject) => {
+                                  const reader = new FileReader();
+                                  reader.onload = () => resolve(String(reader.result || ''));
+                                  reader.onerror = reject;
+                                  reader.readAsDataURL(f);
+                                })
+                            )
+                          );
+                          const updated = await api.uploadVerificationMedia(selectedProperty.property_id, {
+                            photos: dataUrls.filter(Boolean),
+                          });
+                          setSelectedProperty(updated);
+                          const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
+                          setPropTimeline(tl.items || []);
+                          fetchInventory();
+                          alert(`Uploaded ${dataUrls.length} verification photo(s).`);
+                        } catch (err: any) {
+                          alert(err?.message || 'Failed to upload verification photos');
+                        }
+                      }}
+                      style={{ fontSize: 11 }}
+                    />
+                  </div>
+                )}
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                   {[
                     { key: 'photos_collected', label: 'Photos Collected' },
                     { key: 'video_collected', label: 'Live Video Collected' },
-                    ...(((selectedProperty as any).policy_plan === '15_days') ? [{ key: 'posted_listed', label: 'Posted / Listed (15-Day Urgent)' }] : []),
+                    ...(isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days' ? [{ key: 'posted_listed', label: 'Posted / Listed (15-Day Urgent)' }] : []),
                   ].map((item) => {
                     const entry = ((selectedProperty as any).verification_checklist || {})[item.key] || {};
                     return (
@@ -1511,9 +1564,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           disabled={!canUpdateChecklist}
                           checked={!!entry.checked}
                           onChange={async (e) => {
-                            const updated = await api.updatePropertyVerificationChecklist(selectedProperty.property_id, { [item.key]: e.target.checked });
-                            setSelectedProperty(updated);
-                            fetchInventory();
+                            try {
+                              const updated = await api.updatePropertyVerificationChecklist(selectedProperty.property_id, { [item.key]: e.target.checked });
+                              setSelectedProperty(updated);
+                              const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
+                              setPropTimeline(tl.items || []);
+                              fetchInventory();
+                            } catch (err: any) {
+                              alert(err?.message || 'Could not update verification checklist');
+                            }
                           }}
                         />
                         <span>{item.label}{entry.by_name ? ` (${entry.by_name})` : ''}</span>
@@ -1534,7 +1593,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 )}
               </div>
 
-              {(selectedProperty as any).policy_plan && (selectedProperty as any).policy_plan !== 'none' && (
+              {isAdminOrSuper && (selectedProperty as any).policy_plan && (selectedProperty as any).policy_plan !== 'none' && (
                 <div style={{ marginTop: 12, padding: 10, borderRadius: 8, background: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: 12 }}>
                   <strong>7/15-Day Policy:</strong> {(selectedProperty as any).policy_plan} • Agreement: {(selectedProperty as any).policy_agreement_signed ? 'Signed' : 'Pending'} • Token: ₹{(selectedProperty as any).policy_token_amount || 0} ({(selectedProperty as any).policy_token_status || 'pending'})
                 </div>
