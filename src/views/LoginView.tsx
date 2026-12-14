@@ -42,6 +42,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
       if (!res.access_token) {
         throw new Error('No access token returned from server.');
       }
+      if (res.user?.role !== 'super_admin') {
+        throw new Error('Only Super Admin can sign in on the Web portal. Please use the Mobile App.');
+      }
 
       setAuthToken(res.access_token);
       onLoginSuccess(res.user, res.access_token);
