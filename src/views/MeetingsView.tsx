@@ -153,7 +153,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: '#0F172A' }}>Meetings Schedule</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: '#0F172A' }}>Meetings</h1>
           <p style={{ fontSize: 13, color: '#64748B', marginTop: 4 }}>
             Executive & Client meetings after site visits. 1 active meeting allowed per customer and property.
           </p>
