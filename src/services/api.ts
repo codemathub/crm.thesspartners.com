@@ -697,11 +697,11 @@ export const api = {
     const qs = sp.toString() ? `?${sp.toString()}` : '';
     return request<{ items: any[]; total: number }>(`/meetings${qs}`);
   },
-  scheduleMeeting: (data: { enquiry_id: string; property_id: string; scheduled_at: string; location?: string; notes?: string; visit_id?: string }) =>
+  scheduleMeeting: (data: { enquiry_id: string; property_id: string; scheduled_at: string; location?: string; notes?: string; visit_id?: string; responsible_user_id?: string; responsible_user_name?: string }) =>
     request<any>('/meetings', { method: 'POST', body: JSON.stringify(data) }),
   rescheduleMeeting: (meetingId: string, data: { scheduled_at: string; reason: string }) =>
     request<any>(`/meetings/${meetingId}/reschedule`, { method: 'POST', body: JSON.stringify(data) }),
-  completeMeeting: (meetingId: string, data: { outcome: 'deal_closed' | 'meeting_fail'; reason?: string; notes?: string }) =>
+  completeMeeting: (meetingId: string, data: { outcome: 'deal_closed' | 'meeting_fail' | 'meeting_followup'; reason?: string; notes?: string; token_amount?: number; token_notes?: string }) =>
     request<any>(`/meetings/${meetingId}/complete`, { method: 'POST', body: JSON.stringify(data) }),
   deleteMeeting: (meetingId: string) =>
     request<any>(`/meetings/${meetingId}`, { method: 'DELETE' }),
@@ -720,6 +720,14 @@ export const api = {
     request<any>(`/deals/${dealId}/finalize`, { method: 'POST' }),
   voidDealTenure: (dealId: string, data: { reason: string; void_type: 'before_lock_in' | 'after_lock_in'; relog_enquiry: boolean }) =>
     request<any>(`/deals/${dealId}/void-tenure`, { method: 'POST', body: JSON.stringify(data) }),
+  requestDealAbort: (dealId: string, reason: string) =>
+    request<any>(`/deals/${dealId}/abort-request`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  decideDealAbort: (dealId: string, approve: boolean, admin_notes?: string) =>
+    request<any>(`/deals/${dealId}/abort-approve`, { method: 'POST', body: JSON.stringify({ approve, admin_notes }) }),
+  getExternalBrokers: () =>
+    request<{ items: any[]; total: number }>('/properties/external-brokers'),
+  managePolicyTask: (propertyId: string, data: { action: 'assign' | 'complete'; assigned_to?: string; notes?: string; proof?: string }) =>
+    request<any>(`/properties/${propertyId}/policy-task`, { method: 'POST', body: JSON.stringify(data) }),
   deleteDeal: (dealId: string) =>
     request<any>(`/deals/${dealId}`, { method: 'DELETE' }),
   getRevenueReport: () =>

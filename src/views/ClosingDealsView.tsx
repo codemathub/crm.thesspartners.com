@@ -192,6 +192,39 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                   {d.token_amount != null && <div><strong>Token:</strong> ₹{Number(d.token_amount).toLocaleString()}</div>}
                   <div><strong>Executive:</strong> {d.responsible_executive_name}</div>
                 </div>
+                {d.abort_request_status === 'pending' && (
+                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 12 }}>
+                    <div style={{ fontWeight: 700, color: '#92400e' }}>
+                      Abort Request Pending Admin Approval{d.abort_request_reason ? `: ${d.abort_request_reason}` : ''}
+                    </div>
+                    {canDelete && (
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.decideDealAbort(d.deal_id, true);
+                              await loadDeals();
+                            } catch (e: any) { alert(e.message || 'Failed'); }
+                          }}
+                          style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                        >
+                          Approve Abort
+                        </button>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.decideDealAbort(d.deal_id, false);
+                              await loadDeals();
+                            } catch (e: any) { alert(e.message || 'Failed'); }
+                          }}
+                          style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     onClick={() => openChecklist(d)}
@@ -199,6 +232,21 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                   >
                     <ClipboardCheck size={15} /> Docs & Finalize
                   </button>
+                  {!canDelete && d.abort_request_status !== 'pending' && (
+                    <button
+                      onClick={async () => {
+                        const r = prompt('Enter mandatory reason for Abort Request to Admin:');
+                        if (!r || r.trim().length < 3) return;
+                        try {
+                          await api.requestDealAbort(d.deal_id, r.trim());
+                          await loadDeals();
+                        } catch (e: any) { alert(e.message || 'Failed'); }
+                      }}
+                      style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                    >
+                      Abort Req
+                    </button>
+                  )}
                   {canDelete && (
                     <button
                       onClick={() => handleDelete(d.deal_id)}

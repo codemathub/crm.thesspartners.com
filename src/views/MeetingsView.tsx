@@ -18,6 +18,9 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [staffUsers, setStaffUsers] = useState<any[]>([]);
+  const [respUserId, setRespUserId] = useState('');
+  const [respUserName, setRespUserName] = useState('');
 
   // Deal Close modal
   const [dealMeeting, setDealMeeting] = useState<any | null>(null);
@@ -45,11 +48,14 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
 
   useEffect(() => {
     loadMeetings();
+    const timer = setInterval(loadMeetings, 15000);
+    api.getUsers().then((r: any) => setStaffUsers(r?.items || r || [])).catch(() => {});
+    return () => clearInterval(timer);
   }, [loadMeetings]);
 
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!enqId.trim() || !propId.trim() || !scheduledAt) return;
+    if (submitting || !enqId.trim() || !propId.trim() || !scheduledAt) return;
     setSubmitting(true);
     try {
       await api.scheduleMeeting({
@@ -58,6 +64,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
         scheduled_at: new Date(scheduledAt).toISOString(),
         location: location.trim() || undefined,
         notes: notes.trim() || undefined,
+        responsible_user_id: respUserId || undefined,
+        responsible_user_name: respUserName || undefined,
       });
       setScheduleOpen(false);
       setEnqId('');
@@ -65,6 +73,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       setScheduledAt('');
       setLocation('');
       setNotes('');
+      setRespUserId('');
+      setRespUserName('');
       loadMeetings();
     } catch (err: any) {
       alert(err.message || 'Could not schedule meeting');
@@ -292,6 +302,23 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
               required
             />
             <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} required style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
+            <select
+              value={respUserId}
+              onChange={(e) => {
+                const uid = e.target.value;
+                setRespUserId(uid);
+                const found = staffUsers.find((u: any) => String(u.id || u._id) === uid);
+                setRespUserName(found ? (found.full_name || found.email) : '');
+              }}
+              style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff' }}
+            >
+              <option value="">Responsible Person (Self / Default)</option>
+              {staffUsers.map((u: any) => (
+                <option key={String(u.id || u._id)} value={String(u.id || u._id)}>
+                  {u.full_name || u.email} ({u.role})
+                </option>
+              ))}
+            </select>
             <input placeholder="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <textarea rows={2} placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
