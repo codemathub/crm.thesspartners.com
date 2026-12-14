@@ -1597,24 +1597,6 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         setNewStatus(selectedEnquiryDetail.status);
                       }}
                     />
-                    <Button
-                      label="Close Deal"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setStatusModalEnquiry(selectedEnquiryDetail);
-                        setNewStatus('deal_closed');
-                      }}
-                    />
-                    <Button
-                      label="Drop / Abort"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setStatusModalEnquiry(selectedEnquiryDetail);
-                        setNewStatus('aborted');
-                      }}
-                    />
                     {isSuperAdmin && (
                       <Button
                         label="Delete Enquiry"
