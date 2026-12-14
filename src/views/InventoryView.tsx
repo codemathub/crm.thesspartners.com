@@ -1101,6 +1101,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   <Badge label="UNVERIFIED" variant="neutral" />
                 )}
                 {isAdminOrSuper && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={(selectedProperty as any).allow_owner_mobile ?? true}
+                      onChange={async (e) => {
+                        try {
+                          const updated = await api.updatePropertyMobileVisibility(selectedProperty.property_id, e.target.checked);
+                          setSelectedProperty(updated);
+                          fetchInventory();
+                        } catch (err: any) {
+                          alert(err?.message || 'Could not update mobile visibility');
+                        }
+                      }}
+                    />
+                    <span>Show Owner Mobile to Field Staff</span>
+                  </label>
+                )}
+                {isAdminOrSuper && (
                   <button
                     onClick={async () => {
                       try {

@@ -1549,6 +1549,24 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                   <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.04em', marginBottom: '10px' }}>
                     EXECUTIVE ACTIONS
                   </div>
+                  {isSuperAdmin && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10, padding: '6px 10px', borderRadius: 6, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={(selectedEnquiryDetail as any).allow_customer_mobile ?? true}
+                        onChange={async (e) => {
+                          try {
+                            const updated = await api.updateEnquiryMobileVisibility(selectedEnquiryDetail.enquiry_id, e.target.checked);
+                            setSelectedEnquiryDetail(updated);
+                            fetchEnquiries();
+                          } catch (err: any) {
+                            alert(err?.message || 'Could not update mobile visibility');
+                          }
+                        }}
+                      />
+                      <span>Show Customer Mobile to Field Staff</span>
+                    </label>
+                  )}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                     {/* Matches disabled per request
                     <Button

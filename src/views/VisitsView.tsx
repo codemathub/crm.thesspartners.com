@@ -60,8 +60,10 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   const [scheduledAt, setScheduledAt] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
   const [visitNotes, setVisitNotes] = useState('');
-  const [allowCustomerMobile, setAllowCustomerMobile] = useState(false);
-  const [allowOwnerMobile, setAllowOwnerMobile] = useState(false);
+  const [externalOwnerName, setExternalOwnerName] = useState('');
+  const [externalOwnerPhone, setExternalOwnerPhone] = useState('');
+  const [externalFurnishing, setExternalFurnishing] = useState<'Semi' | 'Fully' | 'Raw'>('Semi');
+  const [allowExternalOwnerMobile, setAllowExternalOwnerMobile] = useState(true);
   const [savingVisit, setSavingVisit] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
@@ -183,8 +185,11 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
         external_property_source: isOtherProp ? externalPropSource.trim() : undefined,
         external_property_id: isOtherProp ? externalPropId.trim() || undefined : undefined,
         external_property_details: isOtherProp ? externalPropDetails.trim() : undefined,
+        external_owner_name: isOtherProp ? externalOwnerName.trim() || undefined : undefined,
+        external_owner_phone: isOtherProp ? externalOwnerPhone.trim() || undefined : undefined,
+        external_furnishing: isOtherProp ? externalFurnishing : undefined,
         notes: visitNotes.trim() || undefined,
-        ...(isSuperAdmin ? { allow_customer_mobile: allowCustomerMobile, allow_owner_mobile: allowOwnerMobile } : {}),
+        ...(isSuperAdmin && isOtherProp ? { allow_external_owner_mobile: allowExternalOwnerMobile } : {}),
       });
       setScheduleModalOpen(false);
       resetScheduleForm();
@@ -320,29 +325,18 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
           <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>
             {v.customer_phone ? v.customer_phone : (userRole === 'field_executive' ? 'Hidden by Admin' : '—')} • {v.enquiry_id}
           </div>
-          {isSuperAdmin && (
+          {isSuperAdmin && v.property_id === 'OTHER' && (
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px', fontSize: '11px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '3px', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
-                  checked={!!v.allow_customer_mobile}
+                  checked={v.allow_external_owner_mobile ?? true}
                   onChange={async (e) => {
-                    await api.updateVisitMobileVisibility(v.visit_id, { allow_customer_mobile: e.target.checked });
+                    await api.updateVisitMobileVisibility(v.visit_id, { allow_external_owner_mobile: e.target.checked });
                     fetchVisits();
                   }}
                 />
-                <span>Field: Cust Mob</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '3px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={!!v.allow_owner_mobile}
-                  onChange={async (e) => {
-                    await api.updateVisitMobileVisibility(v.visit_id, { allow_owner_mobile: e.target.checked });
-                    fetchVisits();
-                  }}
-                />
-                <span>Field: Owner Mob</span>
+                <span>Field: Ext Owner Mob</span>
               </label>
             </div>
           )}
@@ -883,6 +877,21 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               <div style={{ padding: 10, background: '#F8FAFC', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <input placeholder="From where (Broker / Portal / Owner Name & Phone) *" value={externalPropSource} onChange={(e) => setExternalPropSource(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
                 <input placeholder="Outside Property ID / Unit No." value={externalPropId} onChange={(e) => setExternalPropId(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <input placeholder="External Owner Name" value={externalOwnerName} onChange={(e) => setExternalOwnerName(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                  <input placeholder="External Owner Mobile" value={externalOwnerPhone} onChange={(e) => setExternalOwnerPhone(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                  <select value={externalFurnishing} onChange={(e) => setExternalFurnishing(e.target.value as any)} style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }}>
+                    <option value="Semi">Semi</option>
+                    <option value="Fully">Fully</option>
+                    <option value="Raw">Raw</option>
+                  </select>
+                </div>
+                {isSuperAdmin && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={allowExternalOwnerMobile} onChange={(e) => setAllowExternalOwnerMobile(e.target.checked)} />
+                    <span>Show External Owner Mobile to Field Staff</span>
+                  </label>
+                )}
                 <textarea rows={2} placeholder="Full details for Field Agent *" value={externalPropDetails} onChange={(e) => setExternalPropDetails(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
               </div>
             )}
@@ -940,19 +949,6 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
               />
             </div>
-
-            {isSuperAdmin && (
-              <div style={{ display: 'flex', gap: '16px', padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '12px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={allowCustomerMobile} onChange={(e) => setAllowCustomerMobile(e.target.checked)} />
-                  <span>Show Customer Mobile to Field Staff</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={allowOwnerMobile} onChange={(e) => setAllowOwnerMobile(e.target.checked)} />
-                  <span>Show Owner Mobile to Field Staff</span>
-                </label>
-              </div>
-            )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
               <Button label="Cancel" variant="outline" size="sm" type="button" onClick={() => setScheduleModalOpen(false)} />

@@ -541,6 +541,10 @@ export const api = {
     external_property_source?: string;
     external_property_id?: string;
     external_property_details?: string;
+    external_owner_name?: string;
+    external_owner_phone?: string;
+    external_furnishing?: string;
+    allow_external_owner_mobile?: boolean;
     notes?: string;
   }) => request<Visit>('/visits', { method: 'POST', body: JSON.stringify(data) }),
   claimVisit: (visitId: string) =>
@@ -725,8 +729,12 @@ export const api = {
     request<any>(`/visits/${visitId}/confirm`, { method: 'POST' }),
   getVisitTimeline: (visitId: string) =>
     request<{ visit_id: string; items: any[]; total: number }>(`/visits/${visitId}/timeline`),
-  updateVisitMobileVisibility: (visitId: string, data: { allow_customer_mobile?: boolean; allow_owner_mobile?: boolean }) =>
+  updateVisitMobileVisibility: (visitId: string, data: { allow_customer_mobile?: boolean; allow_owner_mobile?: boolean; allow_external_owner_mobile?: boolean }) =>
     request<any>(`/visits/${visitId}/mobile-visibility`, { method: 'PATCH', body: JSON.stringify(data) }),
+  updateEnquiryMobileVisibility: (enquiryId: string, allow_customer_mobile: boolean) =>
+    request<any>(`/enquiries/${enquiryId}/mobile-visibility`, { method: 'PATCH', body: JSON.stringify({ allow_customer_mobile }) }),
+  updatePropertyMobileVisibility: (propertyId: string, allow_owner_mobile: boolean) =>
+    request<any>(`/properties/${propertyId}/mobile-visibility`, { method: 'PATCH', body: JSON.stringify({ allow_owner_mobile }) }),
   getMeetings: (params: { enquiry_id?: string; property_id?: string; status?: string } = {}) => {
     const sp = new URLSearchParams();
     if (params.enquiry_id) sp.append('enquiry_id', params.enquiry_id);
