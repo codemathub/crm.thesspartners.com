@@ -426,7 +426,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               />
             </>
           )}
-          {v.status === 'completed' && (v.outcome || '').toLowerCase().includes('interested') && !(v.outcome || '').toLowerCase().includes('not interested') && (
+          {userRole !== 'field_executive' && v.status === 'completed' && ((v.outcome || '').toLowerCase().includes('interested') || (v.outcome || '').toLowerCase().includes('ready') || (v.outcome || '').toLowerCase().includes('close deal')) && !(v.outcome || '').toLowerCase().includes('not interested') && (
             <Button
               label="Schedule Meeting"
               variant="primary"
@@ -438,7 +438,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                     property_id: v.property_id,
                     visit_id: v.visit_id,
                     scheduled_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
-                    notes: `Meeting scheduled after interested visit #${v.visit_id}`,
+                    notes: `Meeting scheduled after visit #${v.visit_id} (${v.outcome})`,
                   });
                   alert(`Meeting scheduled for ${v.customer_name} on ${v.property_id}!`);
                 } catch (err: any) {
@@ -447,7 +447,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               }}
             />
           )}
-          {v.status === 'completed' && ((v.outcome || '').toLowerCase().includes('another') || (v.outcome || '').toLowerCase().includes('revisit')) && (
+          {userRole !== 'field_executive' && v.status === 'completed' && ((v.outcome || '').toLowerCase().includes('another') || (v.outcome || '').toLowerCase().includes('revisit')) && (
             <Button
               label="Schedule Another Showing"
               variant="outline"
