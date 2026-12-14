@@ -171,7 +171,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
           { id: 'all', label: 'All Meetings' },
           { id: 'scheduled', label: 'Scheduled' },
           { id: 'rescheduled', label: 'Rescheduled' },
-          { id: 'deal_closed', label: 'Deal Closed' },
+          { id: 'deal_closed', label: 'Successful' },
           { id: 'meeting_fail', label: 'Meeting Failed' },
         ].map((tab) => (
           <button
@@ -228,6 +228,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                 <div><strong>When:</strong> {new Date(m.scheduled_at).toLocaleString()}</div>
                 <div><strong>By:</strong> {m.scheduled_by_name}</div>
                 {m.notes && <div><strong>Notes:</strong> {m.notes}</div>}
+                {m.field_notes && <div style={{ color: '#1D4ED8', marginTop: 4 }}><strong>Field Note ({m.field_notified_by_name || 'Field Exec'}):</strong> {m.field_notes}</div>}
                 {m.outcome_reason && <div style={{ color: '#DC2626' }}><strong>Reason:</strong> {m.outcome_reason}</div>}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -251,7 +252,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                       }}
                       style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '7px 10px', borderRadius: 8, border: 'none', background: '#16A34A', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                     >
-                      <CheckCircle2 size={14} /> Deal Close
+                      <CheckCircle2 size={14} /> Meeting Successful
                     </button>
                     <button
                       onClick={() => handleFail(m)}
@@ -334,7 +335,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       {dealMeeting && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
           <form onSubmit={handleConfirmDealClose} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 480, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Deal Close — {dealMeeting.id}</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Meeting Successful — {dealMeeting.id}</h2>
             <select value={conversionType} onChange={(e) => setConversionType(e.target.value as any)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }}>
               <option value="direct_property">Via Direct Property</option>
               <option value="broker_outer">Via Outer Broker</option>

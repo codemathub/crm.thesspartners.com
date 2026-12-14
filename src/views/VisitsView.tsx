@@ -32,6 +32,12 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   userRole,
 }) => {
   const isSuperAdmin = userRole === 'super_admin' || userRole === 'admin';
+  const [currentUserId, setCurrentUserId] = useState<string>('');
+  useEffect(() => {
+    api.me().then((u: any) => {
+      if (u?.id || u?._id) setCurrentUserId(String(u.id || u._id));
+    }).catch(() => {});
+  }, []);
   const [timelineVisit, setTimelineVisit] = useState<Visit | null>(null);
   const [timelineEvents, setTimelineEvents] = useState<any[]>([]);
   const [detailVisit, setDetailVisit] = useState<any | null>(null);
@@ -422,7 +428,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
         <div style={{ display: 'flex', gap: '6px' }}>
           {v.status !== 'completed' && v.status !== 'cancelled' && (
             <>
-              {userRole !== 'executive' && (
+              {(userRole !== 'executive' || (currentUserId && (String(v.assigned_to || '') === String(currentUserId) || ((v as any).assignment_type === 'self' && String((v as any).scheduled_by || '') === String(currentUserId))))) && (
                 <Button
                   label="Complete"
                   variant="outline"
@@ -894,7 +900,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                     <span>Show External Owner Mobile to Field Staff</span>
                   </label>
                 )}
-                <textarea rows={2} placeholder="Full details for Field Agent *" value={externalPropDetails} onChange={(e) => setExternalPropDetails(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
+                <textarea rows={2} placeholder="Full details for Field Executive *" value={externalPropDetails} onChange={(e) => setExternalPropDetails(e.target.value)} required style={{ padding: 8, borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 13 }} />
               </div>
             )}
 
@@ -919,7 +925,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', marginBottom: 8 }}
               >
                 <option value="self">Self (Assign to Me)</option>
-                <option value="assign">Assign to Field Sales / Executive</option>
+                <option value="assign">Assign to Field Executive / Executive</option>
                 <option value="open">Open Claim Pool</option>
               </select>
               {visitMode === 'assign' && (
@@ -929,7 +935,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                   required
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
                 >
-                  <option value="">Select Field Sales / Executive...</option>
+                  <option value="">Select Field Executive / Executive...</option>
                   {executives.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.full_name} ({u.email}) - {u.role.toUpperCase()}

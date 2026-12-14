@@ -749,6 +749,8 @@ export const api = {
     request<any>(`/meetings/${meetingId}/reschedule`, { method: 'POST', body: JSON.stringify(data) }),
   completeMeeting: (meetingId: string, data: { outcome: 'deal_closed' | 'meeting_fail' | 'meeting_followup'; reason?: string; notes?: string; token_amount?: number; token_notes?: string }) =>
     request<any>(`/meetings/${meetingId}/complete`, { method: 'POST', body: JSON.stringify(data) }),
+  notifyExecutiveMeeting: (meetingId: string, data: { notes: string }) =>
+    request<any>(`/meetings/${meetingId}/notify-executive`, { method: 'POST', body: JSON.stringify(data) }),
   deleteMeeting: (meetingId: string) =>
     request<any>(`/meetings/${meetingId}`, { method: 'DELETE' }),
   getDeals: (params: { stage?: string; search?: string; page?: number; limit?: number } = {}) => {
@@ -851,7 +853,7 @@ export const api = {
       if (res.status === 403) {
         throw new Error('Access Denied: Field Executive roles cannot export company data.');
       }
-      throw new Error(`Export failed with HTTP ${res.status}`);
+      throw new Error('Could not export the report right now. Please try again.');
     }
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);

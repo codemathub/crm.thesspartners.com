@@ -361,7 +361,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                     }}
                   >
                     <option value="executive">Executive (Leads & Deals)</option>
-                    <option value="field_executive">Field Sales (Visits Only)</option>
+                    <option value="field_executive">Field Executive (Visits Only)</option>
                     {currentUser?.role === 'super_admin' && (
                       <option value="admin">Admin (Branch Manager)</option>
                     )}

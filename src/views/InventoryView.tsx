@@ -1528,7 +1528,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     : 'Verification Checklist (Photos & Live Video)'}
                 </div>
                 {canUpdateChecklist && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
+                  <div key={selectedProperty.property_id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
                     <input
                       id="verify-drive-link"
                       type="url"
@@ -1577,8 +1577,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                                 instagram_link: igVal,
                               });
                               setSelectedProperty(updated);
-                              const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
-                              setPropTimeline(tl.items || []);
+                              const tl: any = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ events: [] }));
+                              setPropTimeline(tl.events || tl.items || []);
                               fetchInventory();
                             } catch (err: any) {
                               alert(err?.message || 'Could not update verification checklist');
@@ -1616,7 +1616,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     <div key={ev.id} style={{ padding: '6px 0', borderBottom: '1px solid #E2E8F0', fontSize: 12 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
                         <span>{ev.event_type}</span>
-                        <span style={{ color: '#64748B', fontWeight: 400 }}>{new Date(ev.created_at).toLocaleString()}</span>
+                        <span style={{ color: '#64748B', fontWeight: 400 }}>{new Date(ev.timestamp || ev.created_at).toLocaleString()}</span>
                       </div>
                       <div style={{ color: '#475569' }}>By {ev.actor_name}{ev.details?.message ? ` — ${ev.details.message}` : ''}</div>
                     </div>

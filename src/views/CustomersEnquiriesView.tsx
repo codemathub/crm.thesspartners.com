@@ -807,7 +807,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
           }}
         >
           <UserPlus size={14} />
-          Customer Directory ({customerTotal})
+          Enquiries ({customerTotal})
         </button>
       </div>
 
@@ -1250,7 +1250,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               />
             </div>
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Tenant Preference</label>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Tenant Type</label>
               <select
                 value={tenantType}
                 onChange={(e) => setTenantType(e.target.value)}
@@ -1522,7 +1522,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
 
                   {selectedEnquiryDetail.tenant_type && (
                     <div style={{ fontSize: '12px', color: '#334155' }}>
-                      <span style={{ fontWeight: 600 }}>Tenant Preference: </span>
+                      <span style={{ fontWeight: 600 }}>Tenant Type: </span>
                       {selectedEnquiryDetail.tenant_type}
                     </div>
                   )}

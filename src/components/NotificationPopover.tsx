@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -92,7 +92,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
       if (res === 'granted') {
         playChime();
         new Notification('G² Brothers CRM Notifications Enabled', {
-          body: 'You will now receive real-time Chrome desktop popups for tasks, visits, and directives.',
+          body: 'You will now receive real-time browser notifications for tasks, visits, and announcements.',
           icon: '/favicon.ico',
         });
       }
@@ -337,7 +337,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
           backgroundColor: isOpen ? themeTokens.colors.primarySoft : 'transparent',
           transition: 'all 0.15s ease',
         }}
-        title="Notifications & Directives"
+        title="Notifications & Tasks"
         onClick={() => {
           setIsOpen((prev) => !prev);
           if (!isOpen) fetchNotifications();

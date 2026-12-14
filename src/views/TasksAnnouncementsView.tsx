@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { themeTokens } from '../theme/tokens';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -95,7 +95,7 @@ export const TasksAnnouncementsView: React.FC = () => {
       if (err.message?.includes('credentials') || err.message?.includes('token') || err.message?.includes('401')) {
         return;
       }
-      setError(err.message || 'Failed to load task & directive records.');
+      setError(err.message || 'Could not load tasks right now. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -240,10 +240,10 @@ export const TasksAnnouncementsView: React.FC = () => {
       >
         <div>
           <h2 style={{ fontSize: '20px', fontWeight: 800, color: themeTokens.colors.primaryDark, margin: 0 }}>
-            Operational Directives & Broadcast Notices
+            Tasks & Announcements
           </h2>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, margin: '4px 0 0 0' }}>
-            SLA dispatch, key custody verification, and company-wide notices
+            Assign tasks, track progress, and share company announcements
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export const TasksAnnouncementsView: React.FC = () => {
             onClick={() => setBroadcastModalOpen(true)}
           />
           <Button
-            label="Dispatch Directive"
+            label="Assign Task"
             variant="primary"
             icon={<Plus size={15} />}
             onClick={() => setDispatchModalOpen(true)}
@@ -306,7 +306,7 @@ export const TasksAnnouncementsView: React.FC = () => {
             color: activeTab === 'tasks' ? '#FFFFFF' : themeTokens.colors.textSecondary,
           }}
         >
-          Assigned Directives ({tasks.length})
+          Assigned Tasks ({tasks.length})
         </button>
         <button
           onClick={() => setActiveTab('announcements')}
@@ -374,9 +374,9 @@ export const TasksAnnouncementsView: React.FC = () => {
             <Card>
               <div style={{ textAlign: 'center', padding: '32px', color: themeTokens.colors.textSecondary }}>
                 <Clock size={32} style={{ marginBottom: '8px', opacity: 0.5 }} />
-                <p style={{ margin: 0, fontWeight: 600 }}>No operational directives found</p>
+                <p style={{ margin: 0, fontWeight: 600 }}>No tasks found</p>
                 <p style={{ margin: '4px 0 0 0', fontSize: '12px' }}>
-                  Click "Dispatch Directive" above to assign an SLA task to field executives.
+                  Click "Assign Task" above to assign a task to your team.
                 </p>
               </div>
             </Card>
@@ -438,7 +438,7 @@ export const TasksAnnouncementsView: React.FC = () => {
                           borderRadius: '12px',
                         }}
                       >
-                        {task.sla_minutes}m SLA
+                        {task.sla_minutes}m target
                       </span>
                     </div>
 
@@ -735,11 +735,11 @@ export const TasksAnnouncementsView: React.FC = () => {
       <Modal
         isOpen={dispatchModalOpen}
         onClose={() => setDispatchModalOpen(false)}
-        title="Dispatch Operational Directive"
+        title="Assign New Task"
       >
         <form onSubmit={handleDispatchTask} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
-            <label style={labelStyle}>Directive Title *</label>
+            <label style={labelStyle}>Task Title *</label>
             <input
               style={inputStyle}
               value={newTask.title}
@@ -751,7 +751,7 @@ export const TasksAnnouncementsView: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
-              <label style={labelStyle}>Directive Type</label>
+              <label style={labelStyle}>Task Type</label>
               <select
                 style={inputStyle}
                 value={newTask.task_type}
@@ -784,7 +784,7 @@ export const TasksAnnouncementsView: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
-              <label style={labelStyle}>Response SLA (Minutes)</label>
+              <label style={labelStyle}>Target Response Time (Minutes)</label>
               <input
                 type="number"
                 style={inputStyle}
@@ -940,7 +940,7 @@ export const TasksAnnouncementsView: React.FC = () => {
                 style={inputStyle}
                 value={newTask.instructions}
                 onChange={(e) => setNewTask({ ...newTask, instructions: e.target.value })}
-                placeholder="Special notes or directives"
+                placeholder="Special notes or instructions"
               />
             </div>
           </div>
@@ -953,7 +953,7 @@ export const TasksAnnouncementsView: React.FC = () => {
               onClick={() => setDispatchModalOpen(false)}
             />
             <Button
-              label="Dispatch Directive"
+              label="Assign Task"
               variant="primary"
               type="submit"
               icon={<Send size={15} />}
@@ -1048,11 +1048,11 @@ export const TasksAnnouncementsView: React.FC = () => {
       <Modal
         isOpen={completeTaskModalOpen}
         onClose={() => setCompleteTaskModalOpen(false)}
-        title={`Complete Directive #${selectedTask?.task_id}`}
+        title={`Complete Task #${selectedTask?.task_id}`}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textPrimary, margin: 0 }}>
-            Mark directive <strong>{selectedTask?.title}</strong> as successfully resolved.
+            Mark task <strong>{selectedTask?.title}</strong> as completed.
           </p>
 
           <div>
@@ -1086,11 +1086,11 @@ export const TasksAnnouncementsView: React.FC = () => {
         <Modal
           isOpen={!!cancelModalTask}
           onClose={() => setCancelModalTask(null)}
-          title={`Cancel Directive #${cancelModalTask.task_id}`}
+          title={`Cancel Task #${cancelModalTask.task_id}`}
         >
           <form onSubmit={handleCancelTask} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <p style={{ fontSize: '13px', color: themeTokens.colors.textPrimary, margin: 0 }}>
-              Are you sure you want to abort directive <strong>{cancelModalTask.title}</strong>? An audit record will be logged.
+              Are you sure you want to cancel task <strong>{cancelModalTask.title}</strong>? This action will be recorded in the activity log.
             </p>
 
             <div>
@@ -1106,7 +1106,7 @@ export const TasksAnnouncementsView: React.FC = () => {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>
               <Button
-                label="Keep Directive"
+                label="Keep Task"
                 variant="outline"
                 type="button"
                 onClick={() => setCancelModalTask(null)}
