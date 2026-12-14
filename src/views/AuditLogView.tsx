@@ -43,7 +43,7 @@ export const AuditLogView: React.FC = () => {
   const fetchAuditLogs = async (query = search, category = categoryFilter) => {
     setLoading(true);
     try {
-      const catList = ['enquiry', 'properties', 'users', 'admin', 'policy', 'deletions'];
+      const catList = ['enquiry', 'properties', 'visits', 'meetings', 'users', 'performance', 'admin', 'policy', 'deletions'];
       const isCategory = catList.includes(category);
       const res = await api.getAuditLogs({
         search: query.trim() || undefined,
@@ -528,13 +528,15 @@ export const AuditLogView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: `All Activities (${totalCount})` },
-              { id: 'enquiry', label: '📋 Enquiries' },
-              { id: 'properties', label: '🏢 Properties' },
-              { id: 'users', label: '👥 Users / Executives' },
-              { id: 'admin', label: '🛡️ Admin' },
-              { id: 'policy', label: '📜 Policy Property' },
-              { id: 'deletions', label: '🗑️ Deletions' },
-              { id: 'auth.', label: '🔐 Security & Access' },
+              { id: 'enquiry', label: 'Enquiries' },
+              { id: 'properties', label: 'Inventory' },
+              { id: 'visits', label: 'Visits' },
+              { id: 'meetings', label: 'Meetings' },
+              { id: 'users', label: 'User Logs' },
+              { id: 'performance', label: 'Performance' },
+              { id: 'admin', label: 'Admin' },
+              { id: 'policy', label: '15-Day Policy' },
+              { id: 'deletions', label: 'Deletions' },
             ].map((cat) => {
               const active = categoryFilter === cat.id;
               return (
