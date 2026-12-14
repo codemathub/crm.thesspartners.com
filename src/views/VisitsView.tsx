@@ -422,16 +422,18 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
         <div style={{ display: 'flex', gap: '6px' }}>
           {v.status !== 'completed' && v.status !== 'cancelled' && (
             <>
-              <Button
-                label="Complete"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setCompleteVisitItem(v);
-                  setOutcome('Liked Property');
-                  setRemarks('');
-                }}
-              />
+              {userRole !== 'executive' && (
+                <Button
+                  label="Complete"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setCompleteVisitItem(v);
+                    setOutcome('Liked Property');
+                    setRemarks('');
+                  }}
+                />
+              )}
               <Button
                 label="Resched"
                 variant="outline"
