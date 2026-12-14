@@ -1509,44 +1509,28 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     ? '15-Day Urgent Policy & Verification Checklist'
                     : 'Verification Checklist (Photos & Live Video)'}
                 </div>
-                <div style={{ fontSize: 11, color: '#334155', marginBottom: 8 }}>
-                  Uploaded Photos: <strong>{((selectedProperty as any).property_images || []).length}</strong>
-                  {(selectedProperty as any).live_video_recorded ? ' • Live Video Attached' : ''}
-                </div>
                 {canUpdateChecklist && (
-                  <div style={{ marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
                     <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={async (e) => {
-                        const files = Array.from(e.target.files || []);
-                        if (files.length === 0) return;
-                        try {
-                          const dataUrls = await Promise.all(
-                            files.slice(0, 5).map(
-                              (f) =>
-                                new Promise<string>((resolve, reject) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = reject;
-                                  reader.readAsDataURL(f);
-                                })
-                            )
-                          );
-                          const updated = await api.uploadVerificationMedia(selectedProperty.property_id, {
-                            photos: dataUrls.filter(Boolean),
-                          });
-                          setSelectedProperty(updated);
-                          const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
-                          setPropTimeline(tl.items || []);
-                          fetchInventory();
-                          alert(`Uploaded ${dataUrls.length} verification photo(s).`);
-                        } catch (err: any) {
-                          alert(err?.message || 'Failed to upload verification photos');
-                        }
-                      }}
-                      style={{ fontSize: 11 }}
+                      id="verify-drive-link"
+                      type="url"
+                      defaultValue={(selectedProperty as any).verification_links?.drive_link || ''}
+                      placeholder="Google Drive link (optional)"
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 11 }}
+                    />
+                    <input
+                      id="verify-youtube-link"
+                      type="url"
+                      defaultValue={(selectedProperty as any).verification_links?.youtube_link || ''}
+                      placeholder="YouTube link (optional)"
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 11 }}
+                    />
+                    <input
+                      id="verify-instagram-link"
+                      type="url"
+                      defaultValue={(selectedProperty as any).verification_links?.instagram_link || ''}
+                      placeholder="Instagram video link (optional)"
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 11 }}
                     />
                   </div>
                 )}
@@ -1565,7 +1549,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           checked={!!entry.checked}
                           onChange={async (e) => {
                             try {
-                              const updated = await api.updatePropertyVerificationChecklist(selectedProperty.property_id, { [item.key]: e.target.checked });
+                              const driveVal = (document.getElementById('verify-drive-link') as HTMLInputElement | null)?.value?.trim() || '';
+                              const ytVal = (document.getElementById('verify-youtube-link') as HTMLInputElement | null)?.value?.trim() || '';
+                              const igVal = (document.getElementById('verify-instagram-link') as HTMLInputElement | null)?.value?.trim() || '';
+                              const updated = await api.updatePropertyVerificationChecklist(selectedProperty.property_id, {
+                                [item.key]: e.target.checked,
+                                drive_link: driveVal,
+                                youtube_link: ytVal,
+                                instagram_link: igVal,
+                              });
                               setSelectedProperty(updated);
                               const tl = await api.getPropertyTimeline(selectedProperty.property_id).catch(() => ({ items: [] }));
                               setPropTimeline(tl.items || []);

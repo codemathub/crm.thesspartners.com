@@ -710,7 +710,10 @@ export const api = {
     request<any>(`/properties/${propertyId}/verification-media`, { method: 'POST', body: JSON.stringify(data) }),
   revertPropertyVerification: (propertyId: string, reason: string) =>
     request<any>(`/properties/${propertyId}/revert-verification`, { method: 'POST', body: JSON.stringify({ reason }) }),
-  updatePropertyVerificationChecklist: (propertyId: string, data: { photos_collected?: boolean; video_collected?: boolean; posted_listed?: boolean }) =>
+  updatePropertyVerificationChecklist: (
+    propertyId: string,
+    data: { photos_collected?: boolean; video_collected?: boolean; posted_listed?: boolean; drive_link?: string; youtube_link?: string; instagram_link?: string }
+  ) =>
     request<any>(`/properties/${propertyId}/verify-checklist`, { method: 'POST', body: JSON.stringify(data) }),
   getPropertyTimeline: (propertyId: string) =>
     request<{ property_id: string; items: any[]; total: number }>(`/properties/${propertyId}/timeline`),
@@ -722,6 +725,8 @@ export const api = {
     request<any>(`/visits/${visitId}/confirm`, { method: 'POST' }),
   getVisitTimeline: (visitId: string) =>
     request<{ visit_id: string; items: any[]; total: number }>(`/visits/${visitId}/timeline`),
+  updateVisitMobileVisibility: (visitId: string, data: { allow_customer_mobile?: boolean; allow_owner_mobile?: boolean }) =>
+    request<any>(`/visits/${visitId}/mobile-visibility`, { method: 'PATCH', body: JSON.stringify(data) }),
   getMeetings: (params: { enquiry_id?: string; property_id?: string; status?: string } = {}) => {
     const sp = new URLSearchParams();
     if (params.enquiry_id) sp.append('enquiry_id', params.enquiry_id);
