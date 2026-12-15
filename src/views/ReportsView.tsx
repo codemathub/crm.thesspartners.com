@@ -4,6 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import {
   Building,
@@ -29,7 +30,7 @@ export const ReportsView: React.FC = () => {
       setExportingDeals(true);
       await api.downloadExcelExport('deals');
     } catch (err: any) {
-      alert(err.message || 'Export failed');
+      uiAlert(err.message || 'Export failed', 'Error', 'error');
     } finally {
       setExportingDeals(false);
     }

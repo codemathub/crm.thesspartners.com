@@ -7,6 +7,7 @@ import { Modal } from '../components/ui/Modal';
 import { themeTokens } from '../theme/tokens';
 import { UserPlus, KeyRound, Ban, RefreshCw, ShieldCheck, Trash2, CheckCircle } from 'lucide-react';
 import { api } from '../services/api';
+import { uiConfirm, uiAlert } from '../components/ui/GlobalDialog';
 
 interface UsersViewProps {
   currentUser?: any;
@@ -86,7 +87,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
     setSubmittingReset(true);
     try {
       await api.resetUserPassword(resetModalUser.id, newPassword.trim());
-      alert(`Password successfully updated for ${resetModalUser.email}. All previous sessions have been revoked.`);
+      uiAlert(`Password successfully updated for ${resetModalUser.email}. All previous sessions have been revoked.`, 'Password Updated', 'success');
       setResetModalUser(null);
       setNewPassword('');
       fetchUsers();
@@ -98,14 +99,14 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
   };
 
   const handleDeactivate = async (u: any) => {
-    if (!window.confirm(`Are you sure you want to deactivate ${u.full_name} (${u.email})? They will immediately be logged out.`)) {
+    if (!(await uiConfirm(`Are you sure you want to deactivate ${u.full_name} (${u.email})? They will immediately be logged out.`, 'Deactivate User'))) {
       return;
     }
     try {
       await api.deactivateUser(u.id);
       fetchUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to deactivate user.');
+      uiAlert(err.message || 'Failed to deactivate user.', 'Error', 'error');
     }
   };
 
@@ -114,12 +115,12 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
       await api.reactivateUser(u.id);
       fetchUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to reactivate user.');
+      uiAlert(err.message || 'Failed to reactivate user.', 'Error', 'error');
     }
   };
 
   const handleDeleteUser = async (u: any) => {
-    if (!window.confirm(`Permanently delete account for ${u.full_name} (${u.email})? This action cannot be undone.`)) {
+    if (!(await uiConfirm(`Permanently delete account for ${u.full_name} (${u.email})? This action cannot be undone.`, 'Delete User'))) {
       return;
     }
     try {
@@ -127,7 +128,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
       if (selectedUser?.id === u.id) setSelectedUser(null);
       fetchUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete user.');
+      uiAlert(err.message || 'Failed to delete user.', 'Error', 'error');
     }
   };
 

@@ -43,6 +43,16 @@ export function validateMobileNumber(phone: string, label = 'Mobile number'): { 
   return { valid: true };
 }
 
+type WebMutationListener = (info: { method: string; endpoint: string }) => void;
+const webMutationListeners = new Set<WebMutationListener>();
+
+export function onDataMutated(listener: WebMutationListener): () => void {
+  webMutationListeners.add(listener);
+  return () => {
+    webMutationListeners.delete(listener);
+  };
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
@@ -106,7 +116,18 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     throw new Error(msg);
   }
 
-  return response.json();
+  const result = await response.json();
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method !== 'GET' && !endpoint.startsWith('/auth/login')) {
+    webMutationListeners.forEach((fn) => {
+      try {
+        fn({ method, endpoint });
+      } catch {
+        // ignore
+      }
+    });
+  }
+  return result;
 }
 
 export interface Society {
@@ -138,7 +159,10 @@ export interface Property {
   property_id: string;
   transaction_type: 'rent' | 'sale';
   property_type: string;
+  property_types?: string[];
   bhk?: string;
+  floor?: string;
+  furnishing_options?: string[];
   additional_rooms: string[];
   society_id: string;
   society_name: string;
@@ -329,6 +353,10 @@ export const api = {
     request<Society>('/societies', { method: 'POST', body: JSON.stringify({ name, metadata }) }),
   toggleSocietyStatus: (id: string) =>
     request<Society>(`/societies/${id}/toggle-status`, { method: 'PATCH' }),
+  updateSociety: (id: string, data: { name?: string; location?: string; is_active?: boolean }) =>
+    request<Society>(`/societies/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteSociety: (id: string) =>
+    request<{ status: string; society_id: string }>(`/societies/${id}`, { method: 'DELETE' }),
 
   // Master Data
   getMasterData: (category?: string, activeOnly = false) => {
@@ -345,6 +373,10 @@ export const api = {
     }),
   toggleMasterDataStatus: (id: string) =>
     request<MasterDataOption>(`/master-data/${id}/toggle-status`, { method: 'PATCH' }),
+  updateMasterDataOption: (id: string, data: { value?: string; sort_order?: number; is_active?: boolean }) =>
+    request<MasterDataOption>(`/master-data/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteMasterDataOption: (id: string) =>
+    request<{ status: string; id: string }>(`/master-data/${id}`, { method: 'DELETE' }),
 
   // Properties
   getProperties: (params: {
@@ -528,6 +560,9 @@ export const api = {
         searchParams.append(key, String(val));
       }
     });
+    if (!searchParams.has('tz_offset')) {
+      searchParams.append('tz_offset', String(-new Date().getTimezoneOffset()));
+    }
     return request<{ items: Visit[]; total: number; open_claims_count: number; today_visits_count: number }>(`/visits?${searchParams.toString()}`);
   },
   getVisit: (visitId: string) => request<Visit>(`/visits/${visitId}`),
@@ -654,6 +689,10 @@ export const api = {
     request<Task>(`/tasks/${taskId}/complete`, { method: 'POST', body: JSON.stringify({ remarks }) }),
   cancelTask: (taskId: string, reason: string) =>
     request<Task>(`/tasks/${taskId}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  updateTask: (taskId: string, data: any) =>
+    request<Task>(`/tasks/${taskId}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteTask: (taskId: string) =>
+    request<{ status: string; task_id: string }>(`/tasks/${taskId}`, { method: 'DELETE' }),
 
   createAnnouncement: (data: {
     title: string;
@@ -663,6 +702,12 @@ export const api = {
   }) => request<Announcement>('/tasks/announcements/create', { method: 'POST', body: JSON.stringify(data) }),
   getActiveAnnouncements: () =>
     request<Announcement[]>('/tasks/announcements/active'),
+  updateAnnouncement: (id: string, data: { title?: string; body?: string; audience?: string; priority?: string }) =>
+    request<Announcement>(`/tasks/announcements/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteAnnouncement: (id: string) =>
+    request<{ status: string; id: string }>(`/tasks/announcements/${id}`, { method: 'DELETE' }),
+  dismissAllAnnouncements: () =>
+    request<{ status: string }>('/tasks/announcements/dismiss-all', { method: 'POST' }),
 
   getNotifications: (params: { unread_only?: boolean; limit?: number } = {}) => {
     const searchParams = new URLSearchParams();
@@ -675,16 +720,43 @@ export const api = {
   markAllNotificationsRead: () =>
     request<{ detail: string }>('/notifications/read-all', { method: 'POST' }),
 
-  getAuditLogs: (params: { search?: string; event_type?: string; entity_type?: string; category?: string; limit?: number; skip?: number } = {}) => {
+  getAuditLogs: (params: {
+    search?: string;
+    event_type?: string;
+    entity_type?: string;
+    entity_id?: string;
+    actor_id?: string;
+    category?: string;
+    include_admin?: boolean;
+    page?: number;
+    limit?: number;
+    skip?: number;
+  } = {}) => {
     const searchParams = new URLSearchParams();
     if (params.search) searchParams.append('search', params.search);
     if (params.event_type) searchParams.append('event_type', params.event_type);
     if (params.entity_type) searchParams.append('entity_type', params.entity_type);
+    if (params.entity_id) searchParams.append('entity_id', params.entity_id);
+    if (params.actor_id) searchParams.append('actor_id', params.actor_id);
     if (params.category && params.category !== 'all') searchParams.append('category', params.category);
+    if (params.include_admin) searchParams.append('include_admin', 'true');
+    if (params.page) searchParams.append('page', String(params.page));
     if (params.limit) searchParams.append('limit', String(params.limit));
-    if (params.skip) searchParams.append('skip', String(params.skip));
+    if (params.skip !== undefined) searchParams.append('skip', String(params.skip));
     return request<AuditLogListResponse>(`/audit?${searchParams.toString()}`);
   },
+  deleteAuditLog: (logId: string) =>
+    request<{ status: string; id: string }>(`/audit/${logId}`, { method: 'DELETE' }),
+  getEmployeePerformance: (userId: string) =>
+    request<any>(`/audit/employee-performance/${userId}`),
+  get15DayPolicyProperties: () =>
+    request<{ items: any[]; total: number }>('/audit/15-day-policy'),
+  get15DayPolicyLifecycle: (propertyId: string) =>
+    request<{ property: any; milestones: any[]; events: any[] }>(`/audit/15-day-policy/${propertyId}/lifecycle`),
+  getMeetingTimeline: (meetingId: string) =>
+    request<{ meeting_id: string; items: any[] }>(`/meetings/${meetingId}/timeline`),
+  getDealTimeline: (dealId: string) =>
+    request<{ deal_id: string; items: any[] }>(`/deals/${dealId}/timeline`),
 
   // Central Password Reset & Credential Recovery Queue (Stitch Screen 07e931405c7a4afb8b645f8cab123b0f)
   getPasswordResetQueue: (status?: string, role?: string) => {
@@ -776,6 +848,12 @@ export const api = {
     request<{ items: any[]; total: number }>('/properties/external-brokers'),
   managePolicyTask: (propertyId: string, data: { action: 'assign' | 'complete'; assigned_to?: string; notes?: string; proof?: string }) =>
     request<any>(`/properties/${propertyId}/policy-task`, { method: 'POST', body: JSON.stringify(data) }),
+  updateDeal: (dealId: string, data: any) =>
+    request<any>(`/deals/${dealId}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  updateAbortRequest: (dealId: string, data: { reason?: string; status?: string; admin_notes?: string }) =>
+    request<any>(`/deals/${dealId}/abort-request`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteAbortRequest: (dealId: string) =>
+    request<any>(`/deals/${dealId}/abort-request`, { method: 'DELETE' }),
   deleteDeal: (dealId: string) =>
     request<any>(`/deals/${dealId}`, { method: 'DELETE' }),
   getRevenueReport: () =>
@@ -1046,6 +1124,9 @@ export interface AuditEventItem {
 export interface AuditLogListResponse {
   items: AuditEventItem[];
   total: number;
+  page?: number;
+  limit?: number;
+  pages?: number;
 }
 
 export interface ExcelImportPreviewRow {

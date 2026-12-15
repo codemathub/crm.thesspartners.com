@@ -4,6 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm, uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
 import { api, validateMobileNumber } from '../services/api';
@@ -78,7 +79,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       setExporting(true);
       await api.downloadExcelExport('enquiries');
     } catch (err: any) {
-      alert(err.message || 'Export failed');
+      uiAlert(err.message || 'Export failed', 'Error', 'error');
     } finally {
       setExporting(false);
     }
@@ -103,6 +104,8 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   const [selectedCustId, setSelectedCustId] = useState('');
   const [selectedCustName, setSelectedCustName] = useState('');
   const [lookingFor, setLookingFor] = useState('2 BHK');
+  const [configurationsMulti, setConfigurationsMulti] = useState<string[]>(['2 BHK']);
+  const [furnishingPrefsMulti, setFurnishingPrefsMulti] = useState<string[]>(['Semi-Furnished']);
   const [enqFurnishing, setEnqFurnishing] = useState<'Semi' | 'Fully' | 'Raw'>('Semi');
   const [moveInDate, setMoveInDate] = useState('');
   const [enqLeadSource, setEnqLeadSource] = useState('Phone Call');
@@ -162,14 +165,14 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         scheduled_at: new Date(showingDateTime).toISOString(),
         notes: showingNotes.trim() || undefined,
       });
-      alert(`Site showing scheduled for Unit #${scheduleShowingProp.property_id}!`);
+      uiAlert(`Site showing scheduled for Unit #${scheduleShowingProp.property_id}!`, 'Visit Scheduled', 'success');
       setScheduleShowingProp(null);
       fetchEnquiries();
       if (selectedEnquiryDetail) {
         openEnquiryDetail(selectedEnquiryDetail);
       }
     } catch (err: any) {
-      alert(err.message || 'Could not schedule visit.');
+      uiAlert(err.message || 'Could not schedule visit.', 'Error', 'error');
     } finally {
       setSchedulingVisit(false);
     }
@@ -184,7 +187,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       const res = await api.getEnquiryMatches(enquiry.enquiry_id);
       setMatchesList(res.matches);
     } catch (err: any) {
-      alert(`Could not retrieve matching properties: ${err.message}`);
+      uiAlert(`Could not retrieve matching properties: ${err.message}`, 'Error', 'error');
     } finally {
       setLoadingMatches(false);
     }
@@ -254,7 +257,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       const res = await api.getEnquiryTimeline(selectedEnquiryDetail.enquiry_id);
       setEnquiryTimeline(res.events || []);
     } catch (err: any) {
-      alert(`Could not log note: ${err.message}`);
+      uiAlert(`Could not log note: ${err.message}`, 'Error', 'error');
     } finally {
       setSubmittingTimelineNote(false);
     }
@@ -330,7 +333,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       resetCustomerForm();
       fetchCustomers();
       // Prompt to immediately add enquiry
-      if (confirm(`Customer ${res.name} (${res.customer_id}) created. Add an enquiry now?`)) {
+      if (await uiConfirm(`Customer ${res.name} (${res.customer_id}) created. Add an enquiry now?`, 'Customer Created', false)) {
         openAddEnquiryForCustomer(res.customer_id, res.name);
       }
     } catch (err: any) {
@@ -358,9 +361,12 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       await api.createEnquiry({
         customer_id: selectedCustId,
         transaction_type: transactionType,
-        looking_for: lookingFor,
-        furnishing: enqFurnishing,
+        looking_for: configurationsMulti.length > 0 ? configurationsMulti.join(', ') : lookingFor,
+        configurations: configurationsMulti.length > 0 ? configurationsMulti : [lookingFor],
+        furnishing: furnishingPrefsMulti[0] || enqFurnishing,
+        furnishing_preferences: furnishingPrefsMulti.length > 0 ? furnishingPrefsMulti : [enqFurnishing],
         move_in_date: moveInDate || undefined,
+        move_in_by: moveInDate || undefined,
         lead_source: enqLeadSource,
         lead_source_other: enqLeadSource === 'Other' ? {
           name: enqLeadOtherName.trim() || undefined,
@@ -392,7 +398,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       const res = await api.getCustomer(cid);
       setSelectedCustomerDetail(res);
     } catch (err: any) {
-      alert(`Could not load customer: ${err.message}`);
+      uiAlert(`Could not load customer: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -402,7 +408,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     try {
       if (newStatus === 'deal_closed') {
         if (!dealPropertyId.trim()) {
-          alert('Please enter or select the closed Property ID.');
+          uiAlert('Please enter or select the closed Property ID.', 'Validation', 'error');
           return;
         }
         await api.closeEnquiryDeal(statusModalEnquiry.enquiry_id, {
@@ -419,17 +425,17 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
           },
           final_remarks: statusNotes.trim() || undefined,
         });
-        alert(`Deal moved to Closing Deals! Property '${dealPropertyId.trim().toUpperCase()}' updated.`);
+        uiAlert(`Deal moved to Closing Deals! Property '${dealPropertyId.trim().toUpperCase()}' updated.`, 'Deal Updated', 'success');
       } else if (newStatus === 'aborted') {
         if (!abortReason.trim()) {
-          alert('Please provide a mandatory abort reason.');
+          uiAlert('Please provide a mandatory abort reason.', 'Validation', 'error');
           return;
         }
         await api.abortEnquiry(statusModalEnquiry.enquiry_id, {
           reason: abortReason.trim(),
           final_remarks: statusNotes.trim() || undefined,
         });
-        alert(`Enquiry '${statusModalEnquiry.enquiry_id}' marked as aborted.`);
+        uiAlert(`Enquiry '${statusModalEnquiry.enquiry_id}' marked as aborted.`, 'Enquiry Aborted', 'info');
       } else {
         await api.changeEnquiryStatus(
           statusModalEnquiry.enquiry_id,
@@ -448,12 +454,12 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       }
       fetchEnquiries();
     } catch (err: any) {
-      alert(`Status update failed: ${err.message}`);
+      uiAlert(`Status update failed: ${err.message}`, 'Error', 'error');
     }
   };
 
   const handleDeleteEnquiry = async (enquiryId: string) => {
-    if (!confirm(`Permanently delete enquiry #${enquiryId}? This action cannot be undone.`)) return;
+    if (!(await uiConfirm(`Permanently delete enquiry #${enquiryId}? This action cannot be undone.`, 'Delete Enquiry'))) return;
     try {
       await api.deleteEnquiry(enquiryId);
       if (selectedEnquiryDetail?.enquiry_id === enquiryId) {
@@ -464,12 +470,12 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       }
       fetchEnquiries();
     } catch (err: any) {
-      alert(`Delete failed: ${err.message}`);
+      uiAlert(`Delete failed: ${err.message}`, 'Error', 'error');
     }
   };
 
   const handleDeleteCustomer = async (customerId: string, customerName?: string) => {
-    if (!confirm(`[Super Admin] Permanently delete customer ${customerName || customerId} and all linked enquiries/visits? This cannot be undone.`)) return;
+    if (!(await uiConfirm(`Permanently delete customer ${customerName || customerId} and all linked enquiries/visits? This cannot be undone.`, 'Delete Customer'))) return;
     try {
       await api.deleteCustomer(customerId);
       if (customer360Id === customerId) {
@@ -478,7 +484,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       fetchCustomers();
       fetchEnquiries();
     } catch (err: any) {
-      alert(`Delete failed: ${err.message}`);
+      uiAlert(`Delete failed: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -499,19 +505,6 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
 
   // Columns for Customer Table
   const customerColumns: Column<any>[] = [
-    {
-      key: 'customer_id',
-      header: 'Customer ID',
-      render: (c) => (
-        <span
-          onClick={() => setCustomer360Id(c.customer_id)}
-          style={{ fontWeight: 800, color: themeTokens.colors.primaryDark, cursor: 'pointer', textDecoration: 'underline' }}
-          title="Open Customer Details"
-        >
-          {c.customer_id}
-        </span>
-      ),
-    },
     {
       key: 'name',
       header: 'Name',
@@ -1159,34 +1152,71 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Configuration *</label>
-              <select
-                value={lookingFor}
-                onChange={(e) => setLookingFor(e.target.value)}
-                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
-              >
-                {['1 RK', '1 BHK', '2 BHK', '2 BHK + Study', '3 BHK', '3 BHK + 3T', '3 BHK + Study/Store', '4 BHK', 'Villa', 'Studio', 'Commercial Space'].map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Configuration * (Multi-Select)</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                {['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '4+ BHK', 'Villa', 'Commercial Space'].map((opt) => {
+                  const sel = configurationsMulti.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        setConfigurationsMulti((prev) => {
+                          const next = sel ? prev.filter((x) => x !== opt) : [...prev, opt];
+                          if (next.length > 0) setLookingFor(next.join(', '));
+                          return next;
+                        });
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        borderRadius: '6px',
+                        border: `1px solid ${sel ? '#1D4ED8' : '#CBD5E1'}`,
+                        background: sel ? '#1D4ED8' : '#FFFFFF',
+                        color: sel ? '#FFFFFF' : '#334155',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing *</label>
-              <select
-                value={enqFurnishing}
-                onChange={(e) => setEnqFurnishing(e.target.value as any)}
-                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
-              >
-                <option value="Semi">Semi</option>
-                <option value="Fully">Fully</option>
-                <option value="Raw">Raw</option>
-              </select>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing * (Multi-Select)</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                {(['Raw', 'Furnished', 'Semi-Furnished'] as const).map((f) => {
+                  const sel = furnishingPrefsMulti.includes(f);
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => {
+                        setFurnishingPrefsMulti((prev) => sel ? prev.filter((x) => x !== f) : [...prev, f]);
+                        setEnqFurnishing(f === 'Furnished' ? 'Fully' : f === 'Raw' ? 'Raw' : 'Semi');
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        borderRadius: '6px',
+                        border: `1px solid ${sel ? '#0F766E' : '#CBD5E1'}`,
+                        background: sel ? '#0F766E' : '#FFFFFF',
+                        color: sel ? '#FFFFFF' : '#334155',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {f}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Move-in Date</label>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Last Move-In Date</label>
               <input
                 type="date"
                 value={moveInDate}
@@ -1286,7 +1316,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         <Modal
           isOpen={true}
           onClose={() => setSelectedCustomerDetail(null)}
-          title={`Customer: ${selectedCustomerDetail.customer.name} (${selectedCustomerDetail.customer.customer_id})`}
+          title={`Customer: ${selectedCustomerDetail.customer.name}`}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '70vh', overflowY: 'auto' }}>
             <div style={{ padding: '12px', backgroundColor: themeTokens.colors.softSurface, borderRadius: '6px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
@@ -1346,7 +1376,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         <Modal
           isOpen={!!selectedEnquiryDetail}
           onClose={() => setSelectedEnquiryDetail(null)}
-          title={`Enquiry Dossier — #${selectedEnquiryDetail.enquiry_id}`}
+          title={`Enquiry Detail — #${selectedEnquiryDetail.enquiry_id}`}
           maxWidth="900px"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '80vh', overflowY: 'auto' }}>
@@ -1477,13 +1507,18 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                     <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
                       <div style={{ fontSize: '10px', color: '#64748B' }}>LOOKING FOR</div>
                       <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
-                        {selectedEnquiryDetail.looking_for} {selectedEnquiryDetail.furnishing ? `• ${selectedEnquiryDetail.furnishing}` : ''}
+                        {Array.isArray(selectedEnquiryDetail.configurations) && selectedEnquiryDetail.configurations.length > 0
+                          ? selectedEnquiryDetail.configurations.join(', ')
+                          : selectedEnquiryDetail.looking_for}{' '}
+                        {Array.isArray(selectedEnquiryDetail.furnishing_preferences) && selectedEnquiryDetail.furnishing_preferences.length > 0
+                          ? `• ${selectedEnquiryDetail.furnishing_preferences.join(', ')}`
+                          : (selectedEnquiryDetail.furnishing ? `• ${selectedEnquiryDetail.furnishing}` : '')}
                       </div>
                     </div>
                     <div style={{ padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px' }}>
-                      <div style={{ fontSize: '10px', color: '#64748B' }}>URGENCY / MOVE-IN</div>
+                      <div style={{ fontSize: '10px', color: '#64748B' }}>LAST MOVE-IN DATE</div>
                       <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
-                        {(selectedEnquiryDetail.priority || 'urgent').toUpperCase()} {selectedEnquiryDetail.move_in_date ? `• ${selectedEnquiryDetail.move_in_date}` : ''}
+                        {(selectedEnquiryDetail as any).move_in_by || selectedEnquiryDetail.move_in_date || 'Flexible'}
                       </div>
                     </div>
                     {selectedEnquiryDetail.lead_source && (
@@ -1560,7 +1595,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                             setSelectedEnquiryDetail(updated);
                             fetchEnquiries();
                           } catch (err: any) {
-                            alert(err?.message || 'Could not update mobile visibility');
+                            uiAlert(err?.message || 'Could not update mobile visibility', 'Error', 'error');
                           }
                         }}
                       />
@@ -1588,10 +1623,10 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         onClick={async () => {
                           try {
                             await api.claimEnquiry(selectedEnquiryDetail.enquiry_id);
-                            alert('Lead claimed and locked to your profile!');
+                            uiAlert('Lead claimed and locked to your profile!', 'Lead Claimed', 'success');
                             fetchEnquiries();
                           } catch (err: any) {
-                            alert(err.message || 'Could not claim lead');
+                            uiAlert(err.message || 'Could not claim lead', 'Error', 'error');
                           }
                         }}
                       />
@@ -2028,15 +2063,15 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                                     scheduled_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
                                     notes: `Meeting scheduled after interested visit`,
                                   });
-                                  alert(`Meeting scheduled for ${matchesModalEnquiry.enquiry_id} on ${prop.property_id}!`);
+                                  uiAlert(`Meeting scheduled for ${matchesModalEnquiry.enquiry_id} on ${prop.property_id}!`, 'Meeting Scheduled', 'success');
                                 } catch (err: any) {
-                                  alert(err.message || 'Could not schedule meeting');
+                                  uiAlert(err.message || 'Could not schedule meeting', 'Error', 'error');
                                 }
                               }}
                             />
                           ) : (
                             <Button
-                              label="Schedule Showing"
+                              label="Schedule Visit"
                               variant="primary"
                               size="sm"
                               icon={<Calendar size={12} />}
@@ -2099,7 +2134,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         <Modal
           isOpen={!!scheduleShowingProp}
           onClose={() => setScheduleShowingProp(null)}
-          title={`Schedule Showing — Unit #${scheduleShowingProp.property_id}`}
+          title={`Schedule Visit — Property #${scheduleShowingProp.property_id}`}
           maxWidth="480px"
         >
           <form onSubmit={handleConfirmScheduleShowing} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -2210,7 +2245,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                   setEnqMeetings(res.items || []);
                   fetchEnquiries();
                 } catch (err: any) {
-                  alert(err.message || 'Could not schedule meeting');
+                  uiAlert(err.message || 'Could not schedule meeting', 'Error', 'error');
                 }
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: '#F8FAFC', borderRadius: 8, border: '1px solid #E2E8F0' }}

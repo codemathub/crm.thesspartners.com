@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import { uiConfirm, uiPrompt, uiAlert } from '../components/ui/GlobalDialog';
 import { CheckCircle2, FileCheck2, Search, Trash2, ClipboardCheck } from 'lucide-react';
 
 interface ClosingDealsViewProps {
@@ -97,7 +98,7 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
       await loadDeals();
       setSelectedDeal(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to save checklist');
+      uiAlert(err.message || 'Failed to save checklist', 'Error', 'error');
     } finally {
       setSaving(false);
     }
@@ -123,19 +124,19 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
       await loadDeals();
       setSelectedDeal(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to finalize deal');
+      uiAlert(err.message || 'Failed to finalize deal', 'Error', 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (dealId: string) => {
-    if (!confirm(`Delete deal ${dealId}?`)) return;
+    if (!(await uiConfirm(`Delete deal ${dealId}?`, 'Delete Deal'))) return;
     try {
       await api.deleteDeal(dealId);
       await loadDeals();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete deal');
+      uiAlert(err.message || 'Failed to delete deal', 'Error', 'error');
     }
   };
 
@@ -182,7 +183,7 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                 </div>
                 <div style={{ fontWeight: 600, fontSize: 15, color: '#0f172a' }}>{d.customer_name}</div>
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
-                  {d.customer_phone || 'No phone'} • Enquiry {d.enquiry_id}
+                  {d.customer_id ? `Customer ID: ${d.customer_id} • ` : ''}{d.customer_phone || 'No phone'} • Enquiry {d.enquiry_id}
                 </div>
                 <div style={{ background: '#f8fafc', padding: 10, borderRadius: 8, fontSize: 12, marginBottom: 12 }}>
                   <div><strong>Property:</strong> {d.property_id} ({d.property_society || 'External'})</div>
@@ -204,7 +205,7 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                             try {
                               await api.decideDealAbort(d.deal_id, true);
                               await loadDeals();
-                            } catch (e: any) { alert(e.message || 'Failed'); }
+                            } catch (e: any) { uiAlert(e.message || 'Failed', 'Error', 'error'); }
                           }}
                           style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                         >
@@ -215,11 +216,36 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                             try {
                               await api.decideDealAbort(d.deal_id, false);
                               await loadDeals();
-                            } catch (e: any) { alert(e.message || 'Failed'); }
+                            } catch (e: any) { uiAlert(e.message || 'Failed', 'Error', 'error'); }
                           }}
                           style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                         >
                           Reject
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const r = await uiPrompt('Edit Abort Request reason:', d.abort_request_reason || '', 'Edit Abort Request');
+                            if (!r || !r.trim()) return;
+                            try {
+                              await api.updateAbortRequest(d.deal_id, { reason: r.trim() });
+                              await loadDeals();
+                            } catch (e: any) { uiAlert(e.message || 'Failed', 'Error', 'error'); }
+                          }}
+                          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #bfdbfe', background: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (!(await uiConfirm('Delete this abort request?', 'Delete Abort Request'))) return;
+                            try {
+                              await api.deleteAbortRequest(d.deal_id);
+                              await loadDeals();
+                            } catch (e: any) { uiAlert(e.message || 'Failed', 'Error', 'error'); }
+                          }}
+                          style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                        >
+                          Del
                         </button>
                       </div>
                     )}
@@ -235,12 +261,12 @@ export const ClosingDealsView: React.FC<ClosingDealsViewProps> = ({ userRole = '
                   {!canDelete && d.abort_request_status !== 'pending' && (
                     <button
                       onClick={async () => {
-                        const r = prompt('Enter mandatory reason for Abort Request to Admin:');
+                        const r = await uiPrompt('Enter mandatory reason for Abort Request to Admin:', '', 'Request Deal Abort');
                         if (!r || r.trim().length < 3) return;
                         try {
                           await api.requestDealAbort(d.deal_id, r.trim());
                           await loadDeals();
-                        } catch (e: any) { alert(e.message || 'Failed'); }
+                        } catch (e: any) { uiAlert(e.message || 'Failed', 'Error', 'error'); }
                       }}
                       style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                     >

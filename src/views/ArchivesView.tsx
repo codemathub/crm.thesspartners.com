@@ -4,6 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import {
   Archive,
@@ -98,16 +99,16 @@ export const ArchivesView: React.FC = () => {
     try {
       if (restoreModalItem.type === 'property') {
         await api.restoreArchivedProperty(restoreModalItem.id);
-        alert(`Property '${restoreModalItem.id}' restored to active available inventory.`);
+        uiAlert(`Property '${restoreModalItem.id}' restored to active available inventory.`, 'Restored', 'success');
       } else {
         await api.restoreArchivedEnquiry(restoreModalItem.id);
-        alert(`Enquiry '${restoreModalItem.id}' restored to active pipeline.`);
+        uiAlert(`Enquiry '${restoreModalItem.id}' restored to active pipeline.`, 'Restored', 'success');
       }
       setRestoreModalItem(null);
       fetchStats();
       fetchData();
     } catch (err: any) {
-      alert(err.message || 'Failed to restore record.');
+      uiAlert(err.message || 'Failed to restore record.', 'Error', 'error');
     } finally {
       setSubmittingAction(false);
     }
@@ -115,24 +116,24 @@ export const ArchivesView: React.FC = () => {
 
   const handleConfirmPermanentDelete = async () => {
     if (!deleteModalItem || !deleteReason.trim()) {
-      alert('Please provide a mandatory audit reason for permanent deletion.');
+      uiAlert('Please provide a mandatory audit reason for permanent deletion.', 'Validation', 'error');
       return;
     }
     setSubmittingAction(true);
     try {
       if (deleteModalItem.type === 'property') {
         await api.permanentlyDeleteProperty(deleteModalItem.id, deleteReason.trim());
-        alert(`Property '${deleteModalItem.id}' permanently deleted.`);
+        uiAlert(`Property '${deleteModalItem.id}' permanently deleted.`, 'Deleted', 'info');
       } else {
         await api.permanentlyDeleteEnquiry(deleteModalItem.id, deleteReason.trim());
-        alert(`Enquiry '${deleteModalItem.id}' permanently deleted.`);
+        uiAlert(`Enquiry '${deleteModalItem.id}' permanently deleted.`, 'Deleted', 'info');
       }
       setDeleteModalItem(null);
       setDeleteReason('');
       fetchStats();
       fetchData();
     } catch (err: any) {
-      alert(err.message || 'Failed to permanently delete record.');
+      uiAlert(err.message || 'Failed to permanently delete record.', 'Error', 'error');
     } finally {
       setSubmittingAction(false);
     }

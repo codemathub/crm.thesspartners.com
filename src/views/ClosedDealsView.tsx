@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import { uiConfirm, uiPrompt, uiAlert } from '../components/ui/GlobalDialog';
 import { Award, Search, Trash2, RotateCcw } from 'lucide-react';
 
 interface ClosedDealsViewProps {
@@ -37,7 +38,7 @@ export const ClosedDealsView: React.FC<ClosedDealsViewProps> = ({ userRole = 'ad
 
   const handleVoidSubmit = async () => {
     if (!voidModalDeal || !voidReason.trim()) {
-      alert('Please enter a reason for voiding the tenure.');
+      uiAlert('Please enter a reason for voiding the tenure.', 'Validation', 'error');
       return;
     }
     setSubmitting(true);
@@ -51,19 +52,19 @@ export const ClosedDealsView: React.FC<ClosedDealsViewProps> = ({ userRole = 'ad
       setVoidReason('');
       await loadDeals();
     } catch (err: any) {
-      alert(err.message || 'Failed to void tenure');
+      uiAlert(err.message || 'Failed to void tenure', 'Error', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (dealId: string) => {
-    if (!confirm(`Permanently delete deal ${dealId}?`)) return;
+    if (!(await uiConfirm(`Permanently delete deal ${dealId}?`, 'Delete Deal'))) return;
     try {
       await api.deleteDeal(dealId);
       await loadDeals();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete deal');
+      uiAlert(err.message || 'Failed to delete deal', 'Error', 'error');
     }
   };
 
@@ -106,7 +107,7 @@ export const ClosedDealsView: React.FC<ClosedDealsViewProps> = ({ userRole = 'ad
               </div>
               <div style={{ fontWeight: 600, fontSize: 15, color: '#0f172a' }}>{d.customer_name}</div>
               <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
-                {d.customer_phone || '—'} • Enquiry {d.enquiry_id}
+                {d.customer_id ? `Customer ID: ${d.customer_id} • ` : ''}{d.customer_phone || '—'} • Enquiry {d.enquiry_id}
               </div>
               <div style={{ background: '#f8fafc', padding: 10, borderRadius: 8, fontSize: 12, marginBottom: 12 }}>
                 <div><strong>Property:</strong> {d.property_id} ({d.property_society || 'External'})</div>
@@ -126,13 +127,32 @@ export const ClosedDealsView: React.FC<ClosedDealsViewProps> = ({ userRole = 'ad
                   <RotateCcw size={14} /> Void Tenure / Re-open
                 </button>
                 {canDelete && (
-                  <button
-                    onClick={() => handleDelete(d.deal_id)}
-                    style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', cursor: 'pointer' }}
-                    title="Delete Deal"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <>
+                    <button
+                      onClick={async () => {
+                        const nextAmt = await uiPrompt('Edit Final Deal Amount (₹):', String(d.final_price ?? d.deal_amount ?? ''), 'Edit Deal Amount');
+                        if (nextAmt === null) return;
+                        const num = Number(nextAmt);
+                        if (!Number.isFinite(num) || num <= 0) {
+                          uiAlert('Enter a valid positive amount', 'Validation', 'error');
+                          return;
+                        }
+                        await api.updateDeal(d.deal_id, { final_price: num, deal_amount: num });
+                        loadDeals();
+                      }}
+                      style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #bfdbfe', background: '#eff6ff', color: '#1d4ed8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                      title="Edit Deal"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(d.deal_id)}
+                      style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', cursor: 'pointer' }}
+                      title="Delete Deal"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </>
                 )}
               </div>
             </div>

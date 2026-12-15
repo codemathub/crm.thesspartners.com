@@ -1254,7 +1254,7 @@ export const FollowupsView: React.FC = () => {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
-                  Customer Touch Cadence ({followupHistory.length} total)
+                  Follow-up History ({followupHistory.length} total)
                 </span>
                 {loadingHistory && <span style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>Loading history...</span>}
               </div>
@@ -1274,7 +1274,7 @@ export const FollowupsView: React.FC = () => {
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: '12px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
-                          Touch #{idx + 1} • #{h.followup_id} {isCurrent && ' (Active)'}
+                          Follow-up #{idx + 1} • #{h.followup_id} {isCurrent && ' (Active)'}
                         </span>
                         <Badge label={h.status.toUpperCase()} variant={h.status === 'completed' ? 'success' : 'primary'} />
                       </div>
@@ -1302,7 +1302,7 @@ export const FollowupsView: React.FC = () => {
                 <>
                   <Button
                     variant="primary"
-                    label="Complete Touch"
+                    label="Complete"
                     icon={<CheckCircle2 size={14} />}
                     onClick={() => {
                       setCompleteModalItem(selectedFollowupDetail);

@@ -4,6 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm, uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import { AutocompleteIdInput } from '../components/AutocompleteIdInput';
 import {
@@ -230,13 +231,13 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
           deal_amount: dealAmount ? Number(dealAmount) : undefined,
           final_remarks: remarks.trim() || undefined,
         });
-        alert(`🏆 Deal closed directly from visit! Property '${completeVisitItem.property_id}' status updated to ${completeVisitItem.property_transaction_type === 'rent' ? 'Rented' : 'Sold'} and enquiry closed.`);
+        uiAlert(`Deal closed directly from visit! Property '${completeVisitItem.property_id}' status updated to ${completeVisitItem.property_transaction_type === 'rent' ? 'Rented' : 'Sold'} and enquiry closed.`, 'Deal Closed', 'success');
       } else if (outcome === 'Aborted') {
         await api.abortVisitDeal(completeVisitItem.visit_id, {
           reason: remarks.trim() || 'Client decided not to proceed after site visit.',
           remarks: remarks.trim() || undefined,
         });
-        alert(`Enquiry linked to visit '${completeVisitItem.visit_id}' marked as aborted.`);
+        uiAlert(`Enquiry linked to visit '${completeVisitItem.visit_id}' marked as aborted.`, 'Enquiry Aborted', 'info');
       } else {
         await api.completeVisit(completeVisitItem.visit_id, {
           outcome: outcome.trim() || undefined,
@@ -247,14 +248,14 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       setDealAmount('');
       fetchVisits();
     } catch (err: any) {
-      alert(err.message || 'Could not mark visit completed.');
+      uiAlert(err.message || 'Could not mark visit completed.', 'Error', 'error');
     }
   };
 
   const handleReschedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rescheduleItem || !newDate || !rescheduleReason.trim()) {
-      alert('Updated Date/Time and Reason are mandatory.');
+      uiAlert('Updated Date/Time and Reason are mandatory.', 'Validation', 'error');
       return;
     }
     try {
@@ -265,14 +266,14 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       setRescheduleItem(null);
       fetchVisits();
     } catch (err: any) {
-      alert(err.message || 'Could not reschedule visit.');
+      uiAlert(err.message || 'Could not reschedule visit.', 'Error', 'error');
     }
   };
 
   const handleCancel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cancelItem || !cancelReason.trim()) {
-      alert('Cancellation reason is mandatory.');
+      uiAlert('Cancellation reason is mandatory.', 'Validation', 'error');
       return;
     }
     try {
@@ -280,14 +281,14 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       setCancelItem(null);
       fetchVisits();
     } catch (err: any) {
-      alert(err.message || 'Could not cancel visit.');
+      uiAlert(err.message || 'Could not cancel visit.', 'Error', 'error');
     }
   };
 
   const handleReassign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reassignItem || !reassignExec) {
-      alert('Please select an executive.');
+      uiAlert('Please select an executive.', 'Validation', 'error');
       return;
     }
     try {
@@ -295,7 +296,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
       setReassignItem(null);
       fetchVisits();
     } catch (err: any) {
-      alert(err.message || 'Could not reassign visit.');
+      uiAlert(err.message || 'Could not reassign visit.', 'Error', 'error');
     }
   };
 
@@ -484,9 +485,9 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
                     scheduled_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
                     notes: `Meeting scheduled after visit #${v.visit_id} (${v.outcome})`,
                   });
-                  alert(`Meeting scheduled for ${v.customer_name} on ${v.property_id}!`);
+                  uiAlert(`Meeting scheduled for ${v.customer_name} on ${v.property_id}!`, 'Meeting Scheduled', 'success');
                 } catch (err: any) {
-                  alert(err.message || 'Could not schedule meeting');
+                  uiAlert(err.message || 'Could not schedule meeting', 'Error', 'error');
                 }
               }}
             />
@@ -538,12 +539,12 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               size="sm"
               title="Delete Visit"
               onClick={async () => {
-                if (!confirm(`[Super Admin] Permanently delete visit #${v.visit_id}? This cannot be undone.`)) return;
+                if (!(await uiConfirm(`Permanently delete visit #${v.visit_id}? This cannot be undone.`, 'Delete Visit'))) return;
                 try {
                   await api.deleteVisit(v.visit_id);
                   fetchVisits();
                 } catch (err: any) {
-                  alert(`Delete failed: ${err.message}`);
+                  uiAlert(`Delete failed: ${err.message}`, 'Error', 'error');
                 }
               }}
             />

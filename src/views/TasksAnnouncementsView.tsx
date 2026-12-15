@@ -4,6 +4,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm, uiAlert } from '../components/ui/GlobalDialog';
 import {
   api,
   Task,
@@ -48,6 +49,8 @@ export const TasksAnnouncementsView: React.FC = () => {
   const [completionRemarks, setCompletionRemarks] = useState('');
   const [cancelModalTask, setCancelModalTask] = useState<Task | null>(null);
   const [cancelReason, setCancelReason] = useState('Task cancelled by Admin');
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
 
   // Dispatch Form
   const [newTask, setNewTask] = useState({
@@ -108,7 +111,7 @@ export const TasksAnnouncementsView: React.FC = () => {
   const handleDispatchTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.title || !newTask.assigned_to) {
-      alert('Please fill in title and select an assignee.');
+      uiAlert('Please fill in title and select an assignee.', 'Validation', 'error');
       return;
     }
     try {
@@ -133,14 +136,14 @@ export const TasksAnnouncementsView: React.FC = () => {
       });
       loadData();
     } catch (err: any) {
-      alert(`Error dispatching task: ${err.message}`);
+      uiAlert(`Error dispatching task: ${err.message}`, 'Error', 'error');
     }
   };
 
   const handleBroadcastNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNotice.title || !newNotice.body) {
-      alert('Please fill in notice title and body.');
+      uiAlert('Please fill in notice title and body.', 'Validation', 'error');
       return;
     }
     try {
@@ -149,7 +152,7 @@ export const TasksAnnouncementsView: React.FC = () => {
       setNewNotice({ title: '', body: '', audience: 'all', priority: 'normal' });
       loadData();
     } catch (err: any) {
-      alert(`Error broadcasting notice: ${err.message}`);
+      uiAlert(`Error broadcasting notice: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -162,7 +165,7 @@ export const TasksAnnouncementsView: React.FC = () => {
       setCompletionRemarks('');
       loadData();
     } catch (err: any) {
-      alert(`Error completing task: ${err.message}`);
+      uiAlert(`Error completing task: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -171,7 +174,7 @@ export const TasksAnnouncementsView: React.FC = () => {
       await api.acknowledgeTask(taskId);
       loadData();
     } catch (err: any) {
-      alert(`Error: ${err.message}`);
+      uiAlert(`Error: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -184,16 +187,21 @@ export const TasksAnnouncementsView: React.FC = () => {
       setCancelReason('Task cancelled by Admin');
       loadData();
     } catch (err: any) {
-      alert(`Error cancelling task: ${err.message}`);
+      uiAlert(`Error cancelling task: ${err.message}`, 'Error', 'error');
     }
   };
 
   const handleMarkAllNotificationsRead = async () => {
     try {
-      await api.markAllNotificationsRead();
+      setNotifications([]);
+      setAnnouncements([]);
+      await Promise.all([
+        api.markAllNotificationsRead(),
+        api.dismissAllAnnouncements(),
+      ]);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to mark all as read');
+      uiAlert(err.message || 'Failed to mark all as read', 'Error', 'error');
     }
   };
 
@@ -556,6 +564,22 @@ export const TasksAnnouncementsView: React.FC = () => {
                           onClick={() => setCancelModalTask(task)}
                         />
                       )}
+                      <Button
+                        label="Edit"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingTask(task)}
+                      />
+                      <Button
+                        label="Delete"
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          if (!(await uiConfirm(`Delete task "${task.title}"?`, 'Delete Task'))) return;
+                          await api.deleteTask(task.task_id);
+                          loadData();
+                        }}
+                      />
                       {task.completion_remarks && (
                         <div style={{ fontSize: '11px', color: '#059669', fontStyle: 'italic', width: '100%' }}>
                           ✓ Remarks: {task.completion_remarks}
@@ -628,8 +652,28 @@ export const TasksAnnouncementsView: React.FC = () => {
                 <p style={{ margin: 0, fontSize: '13px', color: '#4B5563', lineHeight: 1.5 }}>
                   {notice.body}
                 </p>
-                <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary, marginTop: '4px' }}>
-                  Posted by: <strong>{notice.created_by_name || 'Admin'}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                  <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>
+                    Posted by: <strong>{notice.created_by_name || 'Admin'}</strong>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <Button
+                      label="Edit"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditingAnnouncement(notice)}
+                    />
+                    <Button
+                      label="Delete"
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        if (!(await uiConfirm(`Delete notice "${notice.title}"?`, 'Delete Notice'))) return;
+                        await api.deleteAnnouncement(notice.id);
+                        loadData();
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             ))
@@ -1117,6 +1161,113 @@ export const TasksAnnouncementsView: React.FC = () => {
                 type="submit"
                 icon={<XCircle size={15} />}
               />
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Modal: Edit Task (Super Admin) */}
+      {editingTask && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingTask(null)}
+          title={`Edit Task #${editingTask.task_id}`}
+          maxWidth="480px"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await api.updateTask(editingTask.task_id, {
+                title: editingTask.title,
+                instructions: editingTask.instructions,
+                priority: editingTask.priority,
+              });
+              setEditingTask(null);
+              loadData();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+          >
+            <div>
+              <label style={labelStyle}>Title *</label>
+              <input
+                style={inputStyle}
+                value={editingTask.title}
+                onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Priority</label>
+              <select
+                style={inputStyle}
+                value={editingTask.priority}
+                onChange={(e) => setEditingTask({ ...editingTask, priority: e.target.value as any })}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Instructions</label>
+              <textarea
+                style={{ ...inputStyle, minHeight: '72px' }}
+                value={editingTask.instructions || ''}
+                onChange={(e) => setEditingTask({ ...editingTask, instructions: e.target.value })}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <Button label="Cancel" variant="outline" type="button" onClick={() => setEditingTask(null)} />
+              <Button label="Save Changes" variant="primary" type="submit" />
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Modal: Edit Broadcast / Notice (Super Admin) */}
+      {editingAnnouncement && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingAnnouncement(null)}
+          title="Edit Broadcast Notice"
+          maxWidth="480px"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await api.updateAnnouncement(editingAnnouncement.id, {
+                title: editingAnnouncement.title,
+                body: editingAnnouncement.body,
+                priority: editingAnnouncement.priority,
+                audience: editingAnnouncement.audience,
+              });
+              setEditingAnnouncement(null);
+              loadData();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+          >
+            <div>
+              <label style={labelStyle}>Title *</label>
+              <input
+                style={inputStyle}
+                value={editingAnnouncement.title}
+                onChange={(e) => setEditingAnnouncement({ ...editingAnnouncement, title: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Message *</label>
+              <textarea
+                style={{ ...inputStyle, minHeight: '84px' }}
+                value={editingAnnouncement.body}
+                onChange={(e) => setEditingAnnouncement({ ...editingAnnouncement, body: e.target.value })}
+                required
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <Button label="Cancel" variant="outline" type="button" onClick={() => setEditingAnnouncement(null)} />
+              <Button label="Save Notice" variant="primary" type="submit" />
             </div>
           </form>
         </Modal>

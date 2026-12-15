@@ -11,7 +11,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { themeTokens } from '../theme/tokens';
-import { api, InAppNotification } from '../services/api';
+import { api, InAppNotification, onDataMutated } from '../services/api';
+import { uiAlert } from './ui/GlobalDialog';
 import { parseUtcDate } from '../utils/dateUtils';
 
 interface NotificationPopoverProps {
@@ -83,7 +84,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
   // Request native Chrome browser notification permission
   const handleRequestPermission = async () => {
     if (!('Notification' in window)) {
-      alert('Your browser does not support desktop notifications.');
+      uiAlert('Your browser does not support desktop notifications.', 'Notice', 'info');
       return;
     }
     try {
@@ -104,7 +105,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
   // Fetch notifications and trigger desktop / toast alerts for new items
   const fetchNotifications = async () => {
     try {
-      const res = await api.getNotifications({ limit: 20 });
+      const res = await api.getNotifications({ limit: 20, unread_only: true });
       const items = res.items || [];
       setNotifications(items);
       setUnreadCount(res.unread_count || 0);
@@ -158,11 +159,17 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
     }
   }, [toastNotif]);
 
-  // Periodic polling every 10 seconds
+  // Periodic polling every 10 seconds + instant refresh on any mutation
   useEffect(() => {
     fetchNotifications();
+    const unsubMutation = onDataMutated(() => {
+      fetchNotifications();
+    });
     const interval = setInterval(fetchNotifications, 10000);
-    return () => clearInterval(interval);
+    return () => {
+      unsubMutation();
+      clearInterval(interval);
+    };
   }, []);
 
   // Close dropdown on outside click
@@ -178,12 +185,15 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [isOpen]);
 
-  // Mark all notifications as read
+  // Mark all notifications & broadcasts as read and clear them from view
   const handleMarkAllRead = async () => {
     try {
-      await api.markAllNotificationsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      setNotifications([]);
       setUnreadCount(0);
+      await Promise.all([
+        api.markAllNotificationsRead(),
+        api.dismissAllAnnouncements(),
+      ]);
     } catch (e) {
       console.warn('Could not mark all as read:', e);
     }

@@ -1,8 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { themeTokens } from '../theme/tokens';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { uiAlert } from '../components/ui/GlobalDialog';
 import {
   api,
   PasswordResetQueueItem,
@@ -84,7 +85,7 @@ export const PasswordResetQueueView: React.FC<PasswordResetQueueViewProps> = ({
     setAuthError('');
     try {
       await api.authorizePasswordReset(authorizingItem.req_id, tempPassword.trim());
-      alert(`Credentials successfully authorized and set for ${authorizingItem.full_name} (${authorizingItem.email})! Active tokens purged.`);
+      uiAlert(`Credentials successfully authorized and set for ${authorizingItem.full_name} (${authorizingItem.email})! Active tokens purged.`, 'Authorized', 'success');
       setAuthorizingItem(null);
       setTempPassword('');
       fetchQueue();
@@ -102,11 +103,11 @@ export const PasswordResetQueueView: React.FC<PasswordResetQueueViewProps> = ({
     setSubmittingReject(true);
     try {
       await api.rejectPasswordReset(rejectingItem.req_id, rejectReason.trim());
-      alert(`Request flagged & rejected for ${rejectingItem.full_name}.`);
+      uiAlert(`Request flagged & rejected for ${rejectingItem.full_name}.`, 'Rejected', 'info');
       setRejectingItem(null);
       fetchQueue();
     } catch (err: any) {
-      alert(err.message || 'Failed to reject request.');
+      uiAlert(err.message || 'Failed to reject request.', 'Error', 'error');
     } finally {
       setSubmittingReject(false);
     }

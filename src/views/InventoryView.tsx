@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm, uiPrompt, uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import {
   Plus,
@@ -50,6 +51,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [propTimeline, setPropTimeline] = useState<any[]>([]);
   const [policyOnly, setPolicyOnly] = useState(false);
   const [areaSqft, setAreaSqft] = useState('');
+  const [editingProperty, setEditingProperty] = useState<any | null>(null);
+  const [floor, setFloor] = useState('');
+  const [furnishingOptionsMulti, setFurnishingOptionsMulti] = useState<string[]>(['Semi-Furnished']);
   const [furnishing, setFurnishing] = useState<'Semi' | 'Fully' | 'Raw'>('Semi');
   const [generatedVia, setGeneratedVia] = useState('Phone Call');
   const [generatedViaOtherName, setGeneratedViaOtherName] = useState('');
@@ -132,7 +136,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       setExporting(true);
       await api.downloadExcelExport('properties');
     } catch (err: any) {
-      alert(err.message || 'Export failed');
+      uiAlert(err.message || 'Export failed', 'Error', 'error');
     } finally {
       setExporting(false);
     }
@@ -245,6 +249,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const payload = {
         transaction_type: transactionType,
         property_type: propertyType,
+        floor: floor.trim() || undefined,
         society_id: societyId,
         location: location,
         expected_amount: Number(expectedAmount),
@@ -259,7 +264,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         agent_phone: agentPhone.trim() || undefined,
         tenant_type: tenantType || undefined,
         area_sqft: areaSqft ? Number(areaSqft) : undefined,
-        furnishing,
+        furnishing: furnishingOptionsMulti[0] || furnishing,
+        furnishing_options: furnishingOptionsMulti.length > 0 ? furnishingOptionsMulti : [furnishing],
         generated_via: generatedVia,
         generated_via_other: generatedVia === 'Other' ? {
           name: generatedViaOtherName.trim() || undefined,
@@ -312,7 +318,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       fetchInventory();
       setTimeout(() => setStatusMessage(null), 3500);
     } catch (err: any) {
-      alert(err.message || 'Failed to update property status');
+      uiAlert(err.message || 'Failed to update property status', 'Error', 'error');
     } finally {
       setUpdatingStatus(false);
     }
@@ -328,7 +334,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         setTimeout(() => setStatusMessage(null), 3500);
       }
     } catch (err: any) {
-      alert(`Unarchive failed: ${err.message}`);
+      uiAlert(`Unarchive failed: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -347,7 +353,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   };
 
   const handleArchive = async (propertyId: string) => {
-    if (!confirm(`Are you sure you want to archive property ${propertyId}? It will remain searchable in archives.`)) return;
+    if (!(await uiConfirm(`Are you sure you want to archive property ${propertyId}? It will remain searchable in archives.`, 'Archive Property', false))) return;
     try {
       await api.archiveProperty(propertyId);
       fetchInventory();
@@ -357,18 +363,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         setTimeout(() => setStatusMessage(null), 3500);
       }
     } catch (err: any) {
-      alert(`Archive failed: ${err.message}`);
+      uiAlert(`Archive failed: ${err.message}`, 'Error', 'error');
     }
   };
 
   const handleDelete = async (propertyId: string) => {
-    if (!confirm(`[Super Admin] Permanently delete property ${propertyId}? This cannot be undone.`)) return;
+    if (!(await uiConfirm(`Permanently delete property ${propertyId}? This cannot be undone.`, 'Delete Property'))) return;
     try {
       await api.deleteProperty(propertyId);
       fetchInventory();
       if (selectedProperty?.property_id === propertyId) setSelectedProperty(null);
     } catch (err: any) {
-      alert(`Delete failed: ${err.message}`);
+      uiAlert(`Delete failed: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -386,7 +392,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             cursor: 'pointer',
             textDecoration: 'underline',
           }}
-          title="Click to view full property dossier and change status"
+          title="Click to view full property detail and change status"
         >
           {p.property_id}
         </span>
@@ -468,7 +474,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       render: (p) => (
         <div style={{ display: 'flex', gap: '6px' }}>
           <Button
-            label="View Dossier"
+            label="View Detail"
             icon={<Eye size={13} />}
             variant="outline"
             size="sm"
@@ -736,22 +742,47 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   onChange={(e) => setPropertyType(e.target.value)}
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
                 >
-                  {(propertyTypes.length > 0 ? propertyTypes.map((pt) => pt.value) : ['1 RK', '1 BHK', '2 BHK', '2 BHK + Study', '3 BHK', '3 BHK + 3T', '3 BHK + Study/Store', '4 BHK', 'Villa', 'Studio', 'Commercial Space']).map((val) => (
+                  {(propertyTypes.length > 0 ? propertyTypes.map((pt) => pt.value) : ['1 RK', '1 BHK', '2 BHK', '2 BHK + Study', '3 BHK', '3 BHK + 3T', '3 BHK + Study/Store', '4 BHK', '4+ BHK', 'Villa', 'Studio', 'Commercial Space']).map((val) => (
                     <option key={val} value={val}>{val}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing *</label>
-                <select
-                  value={furnishing}
-                  onChange={(e) => setFurnishing(e.target.value as any)}
-                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
-                >
-                  <option value="Semi">Semi</option>
-                  <option value="Fully">Fully</option>
-                  <option value="Raw">Raw</option>
-                </select>
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Floor</label>
+                <input
+                  type="text"
+                  value={floor}
+                  onChange={(e) => setFloor(e.target.value)}
+                  placeholder="e.g., 4th Floor, Ground"
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', marginBottom: '8px' }}
+                />
+                <label style={{ fontSize: '11px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Furnishing * (Multi-Select)</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {(['Raw', 'Furnished', 'Semi-Furnished'] as const).map((f) => {
+                    const sel = furnishingOptionsMulti.includes(f);
+                    return (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => {
+                          setFurnishingOptionsMulti((prev) => sel ? prev.filter((x) => x !== f) : [...prev, f]);
+                          setFurnishing(f === 'Furnished' ? 'Fully' : f === 'Raw' ? 'Raw' : 'Semi');
+                        }}
+                        style={{
+                          padding: '6px 10px',
+                          fontSize: '12px',
+                          borderRadius: '6px',
+                          border: `1px solid ${sel ? '#0F766E' : '#CBD5E1'}`,
+                          background: sel ? '#0F766E' : '#FFFFFF',
+                          color: sel ? '#FFFFFF' : '#334155',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {f}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>
@@ -1041,7 +1072,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </form>
       </Modal>
 
-      {/* Property Details Dossier Modal */}
+      {/* Property Details Modal */}
       {selectedProperty && (
         <Modal
           isOpen={true}
@@ -1101,6 +1132,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   <Badge label="UNVERIFIED" variant="neutral" />
                 )}
                 {isAdminOrSuper && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingProperty({ ...selectedProperty })}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #BFDBFE',
+                      background: '#EFF6FF',
+                      color: '#1D4ED8',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Edit Property
+                  </button>
+                )}
+                {isAdminOrSuper && (
                   <label style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 8px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
@@ -1111,7 +1160,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                           setSelectedProperty(updated);
                           fetchInventory();
                         } catch (err: any) {
-                          alert(err?.message || 'Could not update mobile visibility');
+                          uiAlert(err?.message || 'Could not update mobile visibility', 'Error', 'error');
                         }
                       }}
                     />
@@ -1120,10 +1169,28 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 )}
                 {isAdminOrSuper && (
                   <button
+                    type="button"
+                    onClick={() => setEditingProperty({ ...selectedProperty })}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #BFDBFE',
+                      background: '#EFF6FF',
+                      color: '#1D4ED8',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Edit Property
+                  </button>
+                )}
+                {isAdminOrSuper && (
+                  <button
                     onClick={async () => {
                       try {
                         if ((selectedProperty as any).is_verified) {
-                          const reason = window.prompt('Enter mandatory reason to revert verification:');
+                          const reason = await uiPrompt('Enter mandatory reason to revert verification:', '', 'Revert Verification');
                           if (!reason || reason.trim().length < 3) return;
                           const updated = await api.revertPropertyVerification(selectedProperty.property_id, reason.trim());
                           setSelectedProperty(updated);
@@ -1135,7 +1202,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         setPropTimeline(tl.items || []);
                         fetchInventory();
                       } catch (err: any) {
-                        alert(err?.message || 'Verification action failed');
+                        uiAlert(err?.message || 'Verification action failed', 'Error', 'error');
                       }
                     }}
                     style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: (selectedProperty as any).is_verified ? '#FEE2E2' : '#fff', color: (selectedProperty as any).is_verified ? '#DC2626' : '#0F172A', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
@@ -1523,7 +1590,25 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               {/* Verification Checklist */}
               <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 12 }}>
                 <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>
-                  {isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days'
+                  {isAdminOrSuper && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingProperty({ ...selectedProperty })}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      border: '1px solid #BFDBFE',
+                      background: '#EFF6FF',
+                      color: '#1D4ED8',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Edit Property
+                  </button>
+                )}
+                {isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days'
                     ? '15-Day Urgent Policy & Verification Checklist'
                     : 'Verification Checklist (Photos & Live Video)'}
                 </div>
@@ -1581,7 +1666,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                               setPropTimeline(tl.events || tl.items || []);
                               fetchInventory();
                             } catch (err: any) {
-                              alert(err?.message || 'Could not update verification checklist');
+                              uiAlert(err?.message || 'Could not update verification checklist', 'Error', 'error');
                             }
                           }}
                         />
@@ -1592,8 +1677,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
                 <div style={{ marginTop: 8, fontSize: 11, color: '#475569' }}>
                   Owner Giving Brokerage: <strong>{(selectedProperty as any).owner_giving_brokerage !== false ? 'Yes' : 'No'}</strong>
+                  {(selectedProperty as any).floor ? ` • Floor: ${(selectedProperty as any).floor}` : ''}
+                  {Array.isArray((selectedProperty as any).property_types) && (selectedProperty as any).property_types.length > 0 ? ` • Config: ${(selectedProperty as any).property_types.join(', ')}` : ''}
                   {(selectedProperty as any).area_sqft ? ` • Built-up: ${(selectedProperty as any).area_sqft} sq.ft` : ''}
-                  {(selectedProperty as any).furnishing ? ` • ${(selectedProperty as any).furnishing}` : ''}
+                  {Array.isArray((selectedProperty as any).furnishing_options) && (selectedProperty as any).furnishing_options.length > 0 ? ` • ${(selectedProperty as any).furnishing_options.join(', ')}` : ((selectedProperty as any).furnishing ? ` • ${(selectedProperty as any).furnishing}` : '')}
                   {(selectedProperty as any).generated_via ? ` • Source: ${(selectedProperty as any).generated_via}` : ''}
                 </div>
                 {(selectedProperty as any).generated_via === 'Other' && (selectedProperty as any).generated_via_other && (
@@ -1716,6 +1803,114 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         isOpen={!!customer360Id}
         onClose={() => setCustomer360Id(null)}
       />
+
+      {/* Edit Property Modal (Admin / Super Admin) */}
+      {editingProperty && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingProperty(null)}
+          title={`Edit Property #${editingProperty.property_id}`}
+          maxWidth="560px"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const updated = await api.updateProperty(editingProperty.property_id, {
+                  transaction_type: editingProperty.transaction_type,
+                  property_type: editingProperty.property_type,
+                  floor: editingProperty.floor || undefined,
+                  location: editingProperty.location,
+                  expected_amount: Number(editingProperty.expected_amount),
+                  security_deposit: editingProperty.security_deposit ? Number(editingProperty.security_deposit) : undefined,
+                  owner_name: editingProperty.owner_name,
+                  owner_phone: editingProperty.owner_phone,
+                  agent_name: editingProperty.agent_name || undefined,
+                  agent_phone: editingProperty.agent_phone || undefined,
+                  notes: editingProperty.notes || undefined,
+                });
+                setSelectedProperty(updated);
+                setEditingProperty(null);
+                fetchInventory();
+              } catch (err: any) {
+                uiAlert(err?.message || 'Could not update property', 'Error', 'error');
+              }
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Configuration *</label>
+                <input
+                  value={editingProperty.property_type || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, property_type: e.target.value })}
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Floor</label>
+                <input
+                  value={editingProperty.floor || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, floor: e.target.value })}
+                  placeholder="e.g. 4th Floor"
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Location *</label>
+                <input
+                  value={editingProperty.location || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, location: e.target.value })}
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Expected Amount (₹) *</label>
+                <input
+                  type="number"
+                  value={editingProperty.expected_amount || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, expected_amount: e.target.value })}
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Owner Name *</label>
+                <input
+                  value={editingProperty.owner_name || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, owner_name: e.target.value })}
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600 }}>Owner Phone *</label>
+                <input
+                  value={editingProperty.owner_phone || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, owner_phone: e.target.value })}
+                  style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize: '11px', fontWeight: 600 }}>Notes</label>
+              <textarea
+                rows={3}
+                value={editingProperty.notes || ''}
+                onChange={(e) => setEditingProperty({ ...editingProperty, notes: e.target.value })}
+                style={{ width: '100%', padding: '7px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <Button label="Cancel" variant="outline" size="sm" type="button" onClick={() => setEditingProperty(null)} />
+              <Button label="Save Changes" variant="primary" size="sm" type="submit" />
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

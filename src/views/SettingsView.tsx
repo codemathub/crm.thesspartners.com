@@ -4,6 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm, uiPrompt, uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import { Plus, Building2, Sliders, AlertCircle } from 'lucide-react';
 import { api, Society, MasterDataOption } from '../services/api';
@@ -72,7 +73,7 @@ export const SettingsView: React.FC = () => {
       const updated = await api.toggleSocietyStatus(id);
       setSocieties((prev) => prev.map((s) => (s.id === id ? updated : s)));
     } catch (err: any) {
-      alert(`Status toggle failed: ${err.message}`);
+      uiAlert(`Status toggle failed: ${err.message}`, 'Error', 'error');
     }
   };
 
@@ -81,7 +82,51 @@ export const SettingsView: React.FC = () => {
       const updated = await api.toggleMasterDataStatus(id);
       setMasterData((prev) => prev.map((m) => (m.id === id ? updated : m)));
     } catch (err: any) {
-      alert(`Option toggle failed: ${err.message}`);
+      uiAlert(`Option toggle failed: ${err.message}`, 'Error', 'error');
+    }
+  };
+
+  const handleEditSociety = async (s: Society) => {
+    const nextName = await uiPrompt('Enter the updated society name:', s.name, 'Edit Society');
+    if (!nextName || !nextName.trim() || nextName.trim() === s.name) return;
+    try {
+      const updated = await api.updateSociety(s.society_id || s.id, { name: nextName.trim() });
+      setSocieties((prev) => prev.map((x) => (x.id === s.id ? updated : x)));
+    } catch (err: any) {
+      uiAlert(err.message || 'Could not update society', 'Error', 'error');
+    }
+  };
+
+  const handleDeleteSociety = async (s: Society) => {
+    const ok = await uiConfirm(`Delete society "${s.name}"?`, 'Delete Society');
+    if (!ok) return;
+    try {
+      await api.deleteSociety(s.society_id || s.id);
+      setSocieties((prev) => prev.filter((x) => x.id !== s.id));
+    } catch (err: any) {
+      uiAlert(err.message || 'Could not delete society', 'Error', 'error');
+    }
+  };
+
+  const handleEditOption = async (item: MasterDataOption) => {
+    const nextVal = await uiPrompt('Enter the updated option value:', item.value, 'Edit Option');
+    if (!nextVal || !nextVal.trim() || nextVal.trim() === item.value) return;
+    try {
+      const updated = await api.updateMasterDataOption(item.id, { value: nextVal.trim() });
+      setMasterData((prev) => prev.map((m) => (m.id === item.id ? updated : m)));
+    } catch (err: any) {
+      uiAlert(err.message || 'Could not update option', 'Error', 'error');
+    }
+  };
+
+  const handleDeleteOption = async (item: MasterDataOption) => {
+    const ok = await uiConfirm(`Delete option "${item.value}"?`, 'Delete Option');
+    if (!ok) return;
+    try {
+      await api.deleteMasterDataOption(item.id);
+      setMasterData((prev) => prev.filter((m) => m.id !== item.id));
+    } catch (err: any) {
+      uiAlert(err.message || 'Could not delete option', 'Error', 'error');
     }
   };
 
@@ -96,7 +141,7 @@ export const SettingsView: React.FC = () => {
       setNewOptionValue('');
       setAddOptionModal(false);
     } catch (err: any) {
-      alert(`Failed to add option: ${err.message}`);
+      uiAlert(`Failed to add option: ${err.message}`, 'Error', 'error');
     } finally {
       setSavingOption(false);
     }
@@ -121,12 +166,16 @@ export const SettingsView: React.FC = () => {
       key: 'actions',
       header: 'Action',
       render: (s) => (
-        <Button
-          label={s.is_active ? 'Deactivate' : 'Activate'}
-          variant="outline"
-          size="sm"
-          onClick={() => handleToggleSociety(s.id)}
-        />
+        <div style={{ display: 'flex', gap: '6px' }}>
+          <Button
+            label={s.is_active ? 'Deactivate' : 'Activate'}
+            variant="outline"
+            size="sm"
+            onClick={() => handleToggleSociety(s.id)}
+          />
+          <Button label="Edit" variant="outline" size="sm" onClick={() => handleEditSociety(s)} />
+          <Button label="Delete" variant="outline" size="sm" onClick={() => handleDeleteSociety(s)} />
+        </div>
       ),
     },
   ];
@@ -223,12 +272,26 @@ export const SettingsView: React.FC = () => {
                 }}
               >
                 <span style={{ fontWeight: 600, fontSize: '13px' }}>{item.value}</span>
-                <button
-                  onClick={() => handleToggleOption(item.id)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-                >
-                  <Badge label={item.is_active ? 'Active' : 'Inactive'} variant={item.is_active ? 'success' : 'neutral'} />
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <button
+                    onClick={() => handleToggleOption(item.id)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                  >
+                    <Badge label={item.is_active ? 'Active' : 'Inactive'} variant={item.is_active ? 'success' : 'neutral'} />
+                  </button>
+                  <button
+                    onClick={() => handleEditOption(item)}
+                    style={{ fontSize: '11px', color: '#1D4ED8', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer' }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDeleteOption(item)}
+                    style={{ fontSize: '11px', color: '#DC2626', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer' }}
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>

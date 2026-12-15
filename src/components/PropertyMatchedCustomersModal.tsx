@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from './ui/Modal';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
@@ -192,7 +192,7 @@ export const PropertyMatchedCustomersModal: React.FC<PropertyMatchedCustomersMod
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px', borderTop: '1px solid #F1F5F9', paddingTop: '10px' }}>
                     {onOpenCustomer360 && (enq.customer_id || enq.customer_id_ref) && (
                       <Button
-                        label="View 360° Dossier"
+                        label="View 360° Detail"
                         size="sm"
                         variant="outline"
                         icon={<ExternalLink size={12} />}

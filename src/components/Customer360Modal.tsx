@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatDateTime, formatDate } from '../utils/dateUtils';
 import { Modal } from './ui/Modal';
+import { uiAlert } from './ui/GlobalDialog';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { themeTokens } from '../theme/tokens';
@@ -64,7 +65,7 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
   const handleConfirmSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!scheduleEnquiryId || !scheduleProp || !scheduleDateTime) {
-      alert('Please select an active enquiry and visit date/time.');
+      uiAlert('Please select an active enquiry and visit date/time.', 'Validation', 'error');
       return;
     }
     setSubmittingSchedule(true);
@@ -75,13 +76,13 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
         scheduled_at: new Date(scheduleDateTime).toISOString(),
         notes: scheduleNotes.trim() || undefined,
       });
-      alert(`Site showing scheduled for Unit #${scheduleProp.property_id}!`);
+      uiAlert(`Site visit scheduled for Unit #${scheduleProp.property_id}!`, 'Visit Scheduled', 'success');
       setScheduleModalOpen(false);
       setScheduleProp(null);
       await fetch360();
       setActiveTab('visits');
     } catch (err: any) {
-      alert(err.message || 'Failed to schedule visit.');
+      uiAlert(err.message || 'Failed to schedule visit.', 'Error', 'error');
     } finally {
       setSubmittingSchedule(false);
     }
@@ -130,7 +131,7 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
     e.preventDefault();
     if (!newNote.trim() || !cust) return;
     if (enquiries.length === 0) {
-      alert('This customer does not have any active enquiries yet. Please add an enquiry first to log follow-up notes.');
+      uiAlert('This customer does not have any active enquiries yet. Please add an enquiry first to log follow-up notes.', 'Notice', 'info');
       return;
     }
     setSubmittingNote(true);
@@ -143,7 +144,7 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
       setNewNote('');
       fetch360();
     } catch (err: any) {
-      alert(err.message || 'Failed to save note');
+      uiAlert(err.message || 'Failed to save note', 'Error', 'error');
     } finally {
       setSubmittingNote(false);
     }

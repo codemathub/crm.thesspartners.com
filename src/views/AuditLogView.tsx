@@ -4,13 +4,13 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
+import { uiConfirm } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import {
   ShieldCheck,
   Search,
   RefreshCw,
   Activity,
-  Terminal,
   Trash2,
   UserCheck,
   UserX,
@@ -27,20 +27,90 @@ import {
   FileText,
   Clock,
   Archive,
+  ChevronLeft,
+  ChevronRight,
+  BarChart3,
 } from 'lucide-react';
 import { api, AuditEventItem } from '../services/api';
+
+const PAGE_SIZE = 25;
+
+const CATEGORIES = [
+  { id: 'all', label: 'All' },
+  { id: 'properties', label: 'Inventory' },
+  { id: 'enquiry', label: 'Enquiries' },
+  { id: 'visits', label: 'Visits' },
+  { id: 'meetings', label: 'Meetings' },
+  { id: 'users', label: 'Users' },
+  { id: 'performance', label: 'Performance' },
+  { id: 'admin', label: 'Admin Logs' },
+  { id: 'policy', label: '15-Day Policy' },
+  { id: 'deletions', label: 'Deletions' },
+];
+
+const extractPlainDetails = (item: any): string => {
+  const d = item.diff || item.details || {};
+  const parts: string[] = [];
+  if (item.summary && !String(item.summary).includes('performed')) {
+    parts.push(item.summary);
+  }
+  if (d.message && !parts.includes(d.message)) parts.push(d.message);
+  if (item.description && !parts.includes(item.description)) parts.push(item.description);
+  if (d.notes) parts.push(`Notes: ${d.notes}`);
+  if (item.notes && d.notes !== item.notes) parts.push(`Notes: ${item.notes}`);
+  if (d.remarks) parts.push(`Remarks: ${d.remarks}`);
+  if (d.reason) parts.push(`Reason: ${d.reason}`);
+  if (d.reschedule_reason) parts.push(`Reschedule Reason: ${d.reschedule_reason}`);
+  if (d.outcome) parts.push(`Outcome: ${d.outcome}`);
+  if (d.token_notes) parts.push(`Token: ${d.token_notes}`);
+  if (d.final_remarks) parts.push(`Closing: ${d.final_remarks}`);
+  if (d.external_property_source) parts.push(`External Source: ${d.external_property_source}`);
+  if (d.external_property_id) parts.push(`External Unit: ${d.external_property_id}`);
+  if (d.external_property_details) parts.push(`External Details: ${d.external_property_details}`);
+  if (parts.length === 0 && item.summary) parts.push(item.summary);
+  return parts.join(' • ');
+};
 
 export const AuditLogView: React.FC = () => {
   const [events, setEvents] = useState<AuditEventItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
   const [selectedEvent, setSelectedEvent] = useState<AuditEventItem | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [includeAdmin, setIncludeAdmin] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showRawJson, setShowRawJson] = useState<boolean>(false);
 
-  const fetchAuditLogs = async (query = search, category = categoryFilter) => {
+  // Staff / Users & Entity Selectors (Mobile Parity)
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [userSearch, setUserSearch] = useState<string>('');
+  const [perfUserId, setPerfUserId] = useState<string>('');
+  const [perfData, setPerfData] = useState<any | null>(null);
+  const [perfLoading, setPerfLoading] = useState<boolean>(false);
+  const [perfSection, setPerfSection] = useState<'visits' | 'enquiries' | 'meetings' | 'deals' | 'other_actions'>('visits');
+
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [userLogs, setUserLogs] = useState<AuditEventItem[]>([]);
+  const [userLogsLoading, setUserLogsLoading] = useState<boolean>(false);
+
+  const [selectedEntityId, setSelectedEntityId] = useState<string>('');
+  const [recordPickerItems, setRecordPickerItems] = useState<any[]>([]);
+  const [recordSearch, setRecordSearch] = useState<string>('');
+
+  // 15-Day Policy
+  const [policyProperties, setPolicyProperties] = useState<any[]>([]);
+  const [policyLoading, setPolicyLoading] = useState<boolean>(false);
+  const [policyLifecycle, setPolicyLifecycle] = useState<{ property: any; milestones: any[]; events: any[] } | null>(null);
+  const [policyLifecycleLoading, setPolicyLifecycleLoading] = useState<boolean>(false);
+
+  // Start-to-End Story Modal
+  const [storyRecord, setStoryRecord] = useState<{ entityType: string; entityId: string; title: string } | null>(null);
+  const [storyItems, setStoryItems] = useState<any[]>([]);
+  const [storyLoading, setStoryLoading] = useState<boolean>(false);
+
+  const fetchAuditLogs = async (query = search, category = categoryFilter, targetPage = page, incAdmin = includeAdmin, entId = selectedEntityId) => {
     setLoading(true);
     try {
       const catList = ['enquiry', 'properties', 'visits', 'meetings', 'users', 'performance', 'admin', 'policy', 'deletions'];
@@ -49,10 +119,14 @@ export const AuditLogView: React.FC = () => {
         search: query.trim() || undefined,
         category: isCategory ? category : undefined,
         event_type: !isCategory && category !== 'all' ? category : undefined,
-        limit: 150,
+        entity_id: entId || undefined,
+        include_admin: incAdmin || category === 'admin',
+        page: targetPage,
+        limit: PAGE_SIZE,
       });
       setEvents(res.items || []);
       setTotalCount(res.total || 0);
+      setTotalPages(res.pages || Math.max(1, Math.ceil((res.total || 0) / PAGE_SIZE)));
     } catch (err: any) {
       console.error('Failed to load real audit logs:', err);
     } finally {
@@ -61,16 +135,125 @@ export const AuditLogView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchAuditLogs(search, categoryFilter);
-  }, [categoryFilter]);
+    api.getUsers().then((res: any) => {
+      const list = Array.isArray(res) ? res : (res?.items || []);
+      setAllUsers(list);
+    }).catch(() => {});
+  }, []);
 
-  // Live search debounce
+  useEffect(() => {
+    if (categoryFilter === 'policy') {
+      setPolicyLoading(true);
+      api.get15DayPolicyProperties()
+        .then((res) => setPolicyProperties(res.items || []))
+        .catch(() => setPolicyProperties([]))
+        .finally(() => setPolicyLoading(false));
+    } else if (['properties', 'enquiry', 'visits', 'meetings'].includes(categoryFilter)) {
+      const loadPicker = async () => {
+        try {
+          if (categoryFilter === 'properties') {
+            const r: any = await api.getProperties({ limit: 40 });
+            setRecordPickerItems((r.items || []).map((p: any) => ({ id: p.property_id, label: `${p.society_name || 'Property'} (${p.property_id})`, sub: `${p.property_type || ''} • ${p.location || ''}` })));
+          } else if (categoryFilter === 'enquiry') {
+            const r: any = await api.getEnquiries({ search: '' });
+            setRecordPickerItems((r.items || []).map((e: any) => ({ id: e.enquiry_id, label: `${e.customer_name || 'Client'} (${e.enquiry_id})`, sub: e.looking_for || e.status || '' })));
+          } else if (categoryFilter === 'visits') {
+            const r: any = await api.getVisits({ limit: 40 });
+            setRecordPickerItems((r.items || []).map((v: any) => ({ id: v.visit_id, label: `${v.customer_name || 'Visit'} (${v.visit_id})`, sub: v.property_society || v.property_id || '' })));
+          } else if (categoryFilter === 'meetings') {
+            const r: any = await api.getMeetings({});
+            setRecordPickerItems((r.items || []).map((m: any) => ({ id: m.id, label: `${m.customer_name || 'Meeting'} (${m.id})`, sub: m.property_label || m.property_id || '' })));
+          }
+        } catch {
+          setRecordPickerItems([]);
+        }
+      };
+      loadPicker();
+    }
+    fetchAuditLogs(search, categoryFilter, page, includeAdmin, selectedEntityId);
+  }, [categoryFilter, page, includeAdmin, selectedEntityId]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchAuditLogs(search, categoryFilter);
+      setPage(1);
+      fetchAuditLogs(search, categoryFilter, 1, includeAdmin, selectedEntityId);
     }, 350);
     return () => clearTimeout(timer);
   }, [search]);
+
+  const loadPerfForEmployee = async (uid: string) => {
+    setPerfUserId(uid);
+    if (!uid) { setPerfData(null); return; }
+    setPerfLoading(true);
+    try {
+      const res = await api.getEmployeePerformance(uid);
+      setPerfData(res);
+    } catch {
+      setPerfData(null);
+    } finally {
+      setPerfLoading(false);
+    }
+  };
+
+  const loadUserFullHistory = async (uid: string) => {
+    setSelectedUserId(uid);
+    if (!uid) { setUserLogs([]); return; }
+    setUserLogsLoading(true);
+    try {
+      const res = await api.getAuditLogs({ actor_id: uid, include_admin: true, limit: 150 });
+      setUserLogs(res.items || []);
+    } catch {
+      setUserLogs([]);
+    } finally {
+      setUserLogsLoading(false);
+    }
+  };
+
+  const openRecordTimeline = async (entityType: string, entityId: string, title?: string) => {
+    const cleanId = String(entityId || '').trim();
+    if (!cleanId || cleanId === '—') return;
+    setStoryRecord({ entityType, entityId: cleanId, title: title || cleanId });
+    setStoryLoading(true);
+    setStoryItems([]);
+    try {
+      const t = (entityType || '').toLowerCase();
+      if (t === 'enquiry') {
+        const res = await api.getEnquiryTimeline(cleanId);
+        setStoryItems(res.events || []);
+      } else if (t === 'property') {
+        const res = await api.getPropertyTimeline(cleanId);
+        setStoryItems(res.items || []);
+      } else if (t === 'visit') {
+        const res = await api.getVisitTimeline(cleanId);
+        setStoryItems(res.items || []);
+      } else if (t === 'meeting') {
+        const res = await api.getMeetingTimeline(cleanId);
+        setStoryItems(res.items || []);
+      } else if (t === 'deal') {
+        const res = await api.getDealTimeline(cleanId);
+        setStoryItems(res.items || []);
+      } else {
+        const res = await api.getAuditLogs({ entity_id: cleanId, include_admin: true, limit: 100 });
+        setStoryItems(res.items || []);
+      }
+    } catch {
+      setStoryItems([]);
+    } finally {
+      setStoryLoading(false);
+    }
+  };
+
+  const openPolicyLifecycle = async (propertyId: string) => {
+    setPolicyLifecycleLoading(true);
+    try {
+      const res = await api.get15DayPolicyLifecycle(propertyId);
+      setPolicyLifecycle(res);
+    } catch {
+      setPolicyLifecycle(null);
+    } finally {
+      setPolicyLifecycleLoading(false);
+    }
+  };
 
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -446,16 +629,15 @@ export const AuditLogView: React.FC = () => {
       key: 'actions',
       header: 'Details',
       render: (e) => (
-        <Button
-          label="Inspect"
-          size="sm"
-          variant="outline"
-          icon={<Eye size={12} />}
-          onClick={() => {
-            setSelectedEvent(e);
-            setShowRawJson(false);
-          }}
-        />
+            <Button
+              label="Inspect"
+              size="sm"
+              variant="outline"
+              icon={<Eye size={12} />}
+              onClick={() => {
+                setSelectedEvent(e);
+              }}
+            />
       ),
     },
   ];
@@ -472,14 +654,22 @@ export const AuditLogView: React.FC = () => {
             </h1>
           </div>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '4px' }}>
-            Real-time, human-readable operational log. Every action across users, properties, visits, and security is recorded and immutable.
+            Real-time, plain-language operational log across team & admin activity. Logs older than 3 months are automatically deleted.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, color: themeTokens.colors.textPrimary, cursor: 'pointer', backgroundColor: '#F8FAFC', padding: '6px 12px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}` }}>
+            <input
+              type="checkbox"
+              checked={includeAdmin}
+              onChange={(e) => { setIncludeAdmin(e.target.checked); setPage(1); }}
+            />
+            <span>Include Admin Actions</span>
+          </label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: themeTokens.colors.success, fontWeight: 600, backgroundColor: '#DCFCE7', padding: '6px 12px', borderRadius: '6px', border: '1px solid #BBF7D0' }}>
             <ShieldCheck size={16} color={themeTokens.colors.success} />
-            <span>Audit Trail Verified & Immutable</span>
+            <span>Audit Trail Active</span>
           </div>
 
           <Button
@@ -510,7 +700,7 @@ export const AuditLogView: React.FC = () => {
             <Search size={16} color={themeTokens.colors.textSecondary} style={{ marginRight: '10px' }} />
             <input
               type="text"
-              placeholder="Search by action, user name, email, property ID, or client..."
+              placeholder="Search by actor name, customer, property ID, or notes..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
@@ -524,25 +714,18 @@ export const AuditLogView: React.FC = () => {
             />
           </div>
 
-          {/* Quick Category Filter Pills */}
+          {/* Quick Category Filter Pills matching Mobile */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            {[
-              { id: 'all', label: `All Activities (${totalCount})` },
-              { id: 'enquiry', label: 'Enquiries' },
-              { id: 'properties', label: 'Inventory' },
-              { id: 'visits', label: 'Visits' },
-              { id: 'meetings', label: 'Meetings' },
-              { id: 'users', label: 'User Logs' },
-              { id: 'performance', label: 'Performance' },
-              { id: 'admin', label: 'Admin' },
-              { id: 'policy', label: '15-Day Policy' },
-              { id: 'deletions', label: 'Deletions' },
-            ].map((cat) => {
+            {CATEGORIES.map((cat) => {
               const active = categoryFilter === cat.id;
               return (
                 <button
                   key={cat.id}
-                  onClick={() => setCategoryFilter(cat.id)}
+                  onClick={() => {
+                    setCategoryFilter(cat.id);
+                    setSelectedEntityId('');
+                    setPage(1);
+                  }}
                   style={{
                     backgroundColor: active ? themeTokens.colors.primaryDark : '#FFFFFF',
                     color: active ? '#FFFFFF' : themeTokens.colors.textSecondary,
@@ -555,7 +738,7 @@ export const AuditLogView: React.FC = () => {
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  {cat.label}
+                  {cat.id === 'all' ? `All (${totalCount})` : cat.label}
                 </button>
               );
             })}
@@ -563,22 +746,229 @@ export const AuditLogView: React.FC = () => {
         </div>
       </Card>
 
-      {/* Real Audit Events Table */}
+      {/* Specialized Selectors matching Mobile ActivityLogScreen */}
+      {categoryFilter === 'performance' && (
+        <Card style={{ marginBottom: '16px', padding: '16px 20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <BarChart3 size={18} color={themeTokens.colors.primaryDark} />
+              <span style={{ fontWeight: 700, fontSize: '14px' }}>Employee Performance Selector</span>
+            </div>
+            <select
+              value={perfUserId}
+              onChange={(e) => loadPerfForEmployee(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', minWidth: '260px' }}
+            >
+              <option value="">-- Select Staff Member --</option>
+              {allUsers.filter((u) => ['executive', 'field_executive'].includes((u.role || '').toLowerCase())).map((u) => (
+                <option key={u.id || u._id} value={u.id || u._id}>
+                  {u.full_name || u.email} ({String(u.role || '').replace('_', ' ').toUpperCase()})
+                </option>
+              ))}
+            </select>
+          </div>
+          {perfLoading && <div style={{ fontSize: '13px', color: themeTokens.colors.textSecondary }}>Loading performance summary...</div>}
+          {perfData && !perfLoading && (
+            <div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(110px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                {[
+                  { key: 'visits' as const, label: 'Visits', count: perfData.counts?.visits || 0 },
+                  { key: 'enquiries' as const, label: 'Enquiries', count: perfData.counts?.enquiries || 0 },
+                  { key: 'meetings' as const, label: 'Meetings', count: perfData.counts?.meetings || 0 },
+                  { key: 'deals' as const, label: 'Deals', count: perfData.counts?.deals || 0 },
+                  { key: 'other_actions' as const, label: 'Other Actions', count: perfData.counts?.other_actions || 0 },
+                ].map((box) => (
+                  <button
+                    key={box.key}
+                    type="button"
+                    onClick={() => setPerfSection(box.key)}
+                    style={{
+                      padding: '10px',
+                      borderRadius: '8px',
+                      border: `1px solid ${perfSection === box.key ? themeTokens.colors.primaryDark : themeTokens.colors.border}`,
+                      backgroundColor: perfSection === box.key ? '#EFF6FF' : '#FFFFFF',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: '18px', fontWeight: 800, color: themeTokens.colors.primaryDark }}>{box.count}</div>
+                    <div style={{ fontSize: '11px', fontWeight: 600, color: themeTokens.colors.textSecondary }}>{box.label}</div>
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto' }}>
+                {(perfData[perfSection] || []).length === 0 ? (
+                  <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>No items in {perfSection.replace('_', ' ')}.</div>
+                ) : (
+                  (perfData[perfSection] || []).map((item: any, idx: number) => (
+                    <div
+                      key={idx}
+                      onClick={() => openRecordTimeline(item.entity_type || perfSection.slice(0, -1), item.entity_id || item.visit_id || item.enquiry_id || item.id || item.deal_id, item.title || item.customer_name)}
+                      style={{ padding: '10px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '13px' }}>{item.customer_name || item.property_label || item.summary || item.entity_id || item.id}</div>
+                        <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>{item.status || item.outcome || item.action_label || ''}</div>
+                      </div>
+                      <span style={{ fontSize: '11px', color: themeTokens.colors.primaryDark, fontWeight: 700 }}>View Story →</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {categoryFilter === 'users' && (
+        <Card style={{ marginBottom: '16px', padding: '16px 20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Users size={18} color={themeTokens.colors.primaryDark} />
+              <span style={{ fontWeight: 700, fontSize: '14px' }}>User Full History (Login Till Now)</span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input
+                type="text"
+                placeholder="Filter user..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                style={{ padding: '7px 10px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '12px' }}
+              />
+              <select
+                value={selectedUserId}
+                onChange={(e) => loadUserFullHistory(e.target.value)}
+                style={{ padding: '8px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', minWidth: '240px' }}
+              >
+                <option value="">-- Select Any User --</option>
+                {allUsers
+                  .filter((u) => !userSearch.trim() || `${u.full_name} ${u.email}`.toLowerCase().includes(userSearch.toLowerCase()))
+                  .map((u) => (
+                    <option key={u.id || u._id} value={u.id || u._id}>
+                      {u.full_name || u.email} ({String(u.role || '').replace('_', ' ').toUpperCase()})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+          {userLogsLoading && <div style={{ fontSize: '13px', color: themeTokens.colors.textSecondary }}>Loading user history...</div>}
+          {selectedUserId && !userLogsLoading && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '240px', overflowY: 'auto' }}>
+              {userLogs.length === 0 ? (
+                <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>No activity recorded for this user.</div>
+              ) : (
+                userLogs.map((uLog) => (
+                  <div key={uLog.id} style={{ padding: '8px 12px', borderRadius: '6px', backgroundColor: '#F8FAFC', border: `1px solid ${themeTokens.colors.border}`, display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                    <div style={{ fontSize: '12px' }}>
+                      <span style={{ fontWeight: 700 }}>{uLog.action_label || uLog.event_type}</span> — {extractPlainDetails(uLog)}
+                    </div>
+                    <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary, whiteSpace: 'nowrap' }}>{formatTimestamp(uLog.timestamp)}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {categoryFilter === 'policy' && (
+        <Card style={{ marginBottom: '16px', padding: '16px 20px' }}>
+          <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: '10px' }}>15-Day Policy Properties ({policyProperties.length})</div>
+          {policyLoading ? (
+            <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>Loading 15-Day Policy properties...</div>
+          ) : policyProperties.length === 0 ? (
+            <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>No 15-Day Policy properties found.</div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px' }}>
+              {policyProperties.map((p: any) => (
+                <div
+                  key={p.property_id}
+                  onClick={() => openPolicyLifecycle(p.property_id)}
+                  style={{ padding: '10px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, cursor: 'pointer', backgroundColor: '#FFFBEB' }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: '13px', color: '#92400E' }}>{p.society_name || p.property_id}</div>
+                  <div style={{ fontSize: '11px', color: '#78350F', marginTop: '2px' }}>{p.property_id} • {p.policy_task_status || 'Active'}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {['properties', 'enquiry', 'visits', 'meetings'].includes(categoryFilter) && recordPickerItems.length > 0 && (
+        <Card style={{ marginBottom: '16px', padding: '12px 16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: themeTokens.colors.textSecondary }}>Filter by Record / Open Story:</span>
+            <input
+              type="text"
+              placeholder="Filter selector..."
+              value={recordSearch}
+              onChange={(e) => setRecordSearch(e.target.value)}
+              style={{ padding: '6px 10px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '12px' }}
+            />
+            <select
+              value={selectedEntityId}
+              onChange={(e) => { setSelectedEntityId(e.target.value); setPage(1); }}
+              style={{ padding: '6px 10px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '12px', minWidth: '240px' }}
+            >
+              <option value="">All {categoryFilter}</option>
+              {recordPickerItems
+                .filter((it) => !recordSearch.trim() || `${it.label} ${it.sub}`.toLowerCase().includes(recordSearch.toLowerCase()))
+                .map((it) => (
+                  <option key={it.id} value={it.id}>{it.label} — {it.sub}</option>
+                ))}
+            </select>
+            {selectedEntityId && (
+              <Button
+                label="View Start-to-End Story"
+                size="sm"
+                onClick={() => openRecordTimeline(categoryFilter === 'properties' ? 'property' : categoryFilter === 'visits' ? 'visit' : categoryFilter === 'meetings' ? 'meeting' : 'enquiry', selectedEntityId)}
+              />
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Real Audit Events Table + Pagination */}
       <Card>
         {loading && events.length === 0 ? (
           <div style={{ padding: '40px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
             Loading audit activities...
           </div>
         ) : (
-          <Table
-            columns={columns}
-            data={events}
-            keyExtractor={(e) => e.id}
-            onRowClick={(e) => {
-              setSelectedEvent(e);
-              setShowRawJson(false);
-            }}
-          />
+          <>
+            <Table
+              columns={columns}
+              data={events}
+              keyExtractor={(e) => e.id}
+              onRowClick={(e) => {
+                setSelectedEvent(e);
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderTop: `1px solid ${themeTokens.colors.border}` }}>
+              <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>
+                Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({totalCount} total records)
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Button
+                  label="Previous"
+                  size="sm"
+                  variant="outline"
+                  icon={<ChevronLeft size={14} />}
+                  disabled={page <= 1 || loading}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                />
+                <Button
+                  label="Next"
+                  size="sm"
+                  variant="outline"
+                  icon={<ChevronRight size={14} />}
+                  disabled={page >= totalPages || loading}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                />
+              </div>
+            </div>
+          </>
         )}
       </Card>
 
@@ -698,50 +1088,33 @@ export const AuditLogView: React.FC = () => {
                   </div>
                 )}
 
-                {/* Developer Technical Diff Toggle */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowRawJson(!showRawJson)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      fontSize: '12px',
-                      color: themeTokens.colors.primaryDark,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <Terminal size={14} />
-                    <span>{showRawJson ? 'Hide' : 'View'} Raw Developer Payload (JSON)</span>
-                  </button>
-
-                  {showRawJson && (
-                    <pre
-                      style={{
-                        marginTop: '8px',
-                        backgroundColor: '#1E1E2E',
-                        color: '#CDD6F4',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontFamily: 'Consolas, Monaco, monospace',
-                        overflowX: 'auto',
-                        maxHeight: '200px',
-                        lineHeight: 1.4,
+                {/* Footer Actions & Close (Edit removed per policy) */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: `1px solid ${themeTokens.colors.border}` }}>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    {selectedEvent.entity_id && selectedEvent.entity_id !== '—' && (
+                      <Button
+                        label="View Start-to-End Story"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const ev = selectedEvent;
+                          setSelectedEvent(null);
+                          openRecordTimeline(ev.entity_type, ev.entity_id, ev.entity_name || ev.entity_id);
+                        }}
+                      />
+                    )}
+                    <Button
+                      label="Delete Log"
+                      variant="danger"
+                      size="sm"
+                      onClick={async () => {
+                        if (!(await uiConfirm('Permanently delete this log entry?', 'Delete Log Entry'))) return;
+                        await api.deleteAuditLog(selectedEvent.id);
+                        setSelectedEvent(null);
+                        fetchAuditLogs();
                       }}
-                    >
-                      {JSON.stringify(selectedEvent, null, 2)}
-                    </pre>
-                  )}
-                </div>
-
-                {/* Footer Close */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: `1px solid ${themeTokens.colors.border}` }}>
+                    />
+                  </div>
                   <Button
                     label="Close"
                     variant="outline"
@@ -752,6 +1125,54 @@ export const AuditLogView: React.FC = () => {
               </div>
             );
           })()}
+        </Modal>
+      )}
+
+      {/* Start-to-End Record Story Modal */}
+      {storyRecord && (
+        <Modal isOpen={!!storyRecord} onClose={() => setStoryRecord(null)} title={`Start-to-End History: ${storyRecord.title}`} maxWidth="640px">
+          {storyLoading ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>Loading timeline...</div>
+          ) : storyItems.length === 0 ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>No timeline events found.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '65vh', overflowY: 'auto' }}>
+              {storyItems.map((ev: any, idx: number) => (
+                <div key={ev.id || idx} style={{ padding: '10px 14px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, backgroundColor: '#F8FAFC' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span style={{ fontWeight: 700, fontSize: '12px', color: themeTokens.colors.primaryDark }}>{ev.actor_name || 'Staff'} ({String(ev.actor_role || '').replace('_', ' ')})</span>
+                    <span style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>{formatTimestamp(ev.created_at || ev.timestamp)}</span>
+                  </div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: themeTokens.colors.textPrimary }}>{ev.title || ev.message || ev.action_label || ev.event_type}</div>
+                  {ev.description && <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>{ev.description}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {/* 15-Day Policy Lifecycle Modal */}
+      {(policyLifecycle || policyLifecycleLoading) && (
+        <Modal isOpen={true} onClose={() => setPolicyLifecycle(null)} title="15-Day Policy Full Lifecycle" maxWidth="640px">
+          {policyLifecycleLoading ? (
+            <div style={{ padding: '24px', textAlign: 'center' }}>Loading lifecycle...</div>
+          ) : policyLifecycle ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '65vh', overflowY: 'auto' }}>
+              <div style={{ fontWeight: 800, fontSize: '15px' }}>{policyLifecycle.property?.society_name} ({policyLifecycle.property?.property_id})</div>
+              {(policyLifecycle.milestones || []).map((m: any, idx: number) => (
+                <div key={idx} style={{ padding: '8px 12px', borderRadius: '6px', backgroundColor: m.done ? '#DCFCE7' : '#FEF3C7', fontSize: '12px', fontWeight: 600 }}>
+                  {m.done ? 'Done' : 'Pending'}: {m.label} {m.by ? `— by ${m.by}` : ''}
+                </div>
+              ))}
+              {(policyLifecycle.events || []).map((ev: any, idx: number) => (
+                <div key={idx} style={{ padding: '8px 12px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '12px' }}>
+                  <div style={{ fontWeight: 700 }}>{ev.actor_name} • {formatTimestamp(ev.created_at)}</div>
+                  <div>{extractPlainDetails(ev)}</div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </Modal>
       )}
     </div>

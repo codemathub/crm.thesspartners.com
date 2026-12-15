@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
+import { uiConfirm, uiPrompt, uiAlert } from '../components/ui/GlobalDialog';
 import { AutocompleteIdInput } from '../components/AutocompleteIdInput';
 import { Calendar, Plus, Trash2, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 
@@ -77,16 +78,16 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       setRespUserName('');
       loadMeetings();
     } catch (err: any) {
-      alert(err.message || 'Could not schedule meeting');
+      uiAlert(err.message || 'Could not schedule meeting', 'Error', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleReschedule = async (m: any) => {
-    const newDt = prompt('Enter new date/time (YYYY-MM-DD HH:MM):');
+    const newDt = await uiPrompt('Enter new date/time (YYYY-MM-DD HH:MM):', '', 'Reschedule Meeting', 'YYYY-MM-DD HH:MM');
     if (!newDt) return;
-    const reason = prompt('Enter mandatory reschedule reason:');
+    const reason = await uiPrompt('Enter mandatory reschedule reason:', '', 'Reschedule Reason');
     if (!reason || !reason.trim()) return;
     try {
       await api.rescheduleMeeting(m.id, {
@@ -95,18 +96,18 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       });
       loadMeetings();
     } catch (err: any) {
-      alert(err.message || 'Could not reschedule meeting');
+      uiAlert(err.message || 'Could not reschedule meeting', 'Error', 'error');
     }
   };
 
   const handleFail = async (m: any) => {
-    const reason = prompt('Enter mandatory meeting failure reason:');
+    const reason = await uiPrompt('Enter mandatory meeting failure reason:', '', 'Mark Meeting Failed');
     if (!reason || !reason.trim()) return;
     try {
       await api.completeMeeting(m.id, { outcome: 'meeting_fail', reason: reason.trim() });
       loadMeetings();
     } catch (err: any) {
-      alert(err.message || 'Could not update meeting');
+      uiAlert(err.message || 'Could not update meeting', 'Error', 'error');
     }
   };
 
@@ -129,23 +130,23 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
           token_receipt_shared: tokenReceiptShared,
         },
       });
-      alert(`Deal moved to Closing Deals for ${dealMeeting.customer_name}!`);
+      uiAlert(`Deal moved to Closing Deals for ${dealMeeting.customer_name}!`, 'Success', 'success');
       setDealMeeting(null);
       loadMeetings();
     } catch (err: any) {
-      alert(err.message || 'Could not close deal');
+      uiAlert(err.message || 'Could not close deal', 'Error', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm(`Delete meeting ${id}?`)) return;
+    if (!(await uiConfirm(`Delete meeting ${id}?`, 'Delete Meeting'))) return;
     try {
       await api.deleteMeeting(id);
       loadMeetings();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete meeting');
+      uiAlert(err.message || 'Failed to delete meeting', 'Error', 'error');
     }
   };
 

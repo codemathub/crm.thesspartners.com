@@ -19,6 +19,7 @@ import {
   Award,
 } from 'lucide-react';
 import { OverviewView } from './views/OverviewView';
+import { GlobalDialogHost } from './components/ui/GlobalDialog';
 import { UsersView } from './views/UsersView';
 import { PasswordResetQueueView } from './views/PasswordResetQueueView';
 import { InventoryView } from './views/InventoryView';
@@ -250,6 +251,8 @@ export const App: React.FC = () => {
   }
 
   return (
+    <>
+    <GlobalDialogHost />
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: themeTokens.colors.appBackground }}>
       {/* Left Sidebar */}
       <aside
@@ -492,6 +495,7 @@ export const App: React.FC = () => {
         }}
       />
     </div>
+    </>
   );
 };
 
