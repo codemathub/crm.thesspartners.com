@@ -855,7 +855,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
 
             <AutocompleteIdInput
               label="Target Enquiry / Client"
-              placeholder="Type 2-3 chars (e.g. ENQ, 80, Deepak)..."
+              placeholder="Search enquiry by name, phone, or ID..."
               value={enquiryId}
               onChange={setEnquiryId}
               entityType="enquiry"
@@ -875,7 +875,7 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
             {!isOtherProp ? (
               <AutocompleteIdInput
                 label="Property ID (8-char)"
-                placeholder="Type 2-3 chars (e.g. AE, 203, ACE)..."
+                placeholder="Search inventory by society, unit, or ID..."
                 value={propertyId}
                 onChange={setPropertyId}
                 entityType="property"

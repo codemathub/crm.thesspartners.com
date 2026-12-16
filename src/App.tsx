@@ -139,8 +139,8 @@ export const App: React.FC = () => {
 
   const allNavMenuItems: { key: NavItem; label: string; icon: React.ReactNode; badge?: number; roles: string[] }[] = [
     { key: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} />, roles: ['super_admin', 'admin', 'executive'] },
-    { key: 'inventory', label: 'Property Inventory', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
-    { key: 'customers', label: 'Customers & Enquiries', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
+    { key: 'inventory', label: 'Properties', icon: <Building size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
+    { key: 'customers', label: 'Enquiries', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'visits', label: 'Visits Schedule', icon: <Calendar size={18} />, roles: ['super_admin', 'admin', 'executive', 'field_executive'] },
     { key: 'meetings', label: 'Meetings', icon: <UserCheck size={18} />, roles: ['super_admin', 'admin', 'executive'] },
     { key: 'followups', label: 'Follow-ups', icon: <Clock size={18} />, roles: ['super_admin', 'admin', 'executive'] },
@@ -150,7 +150,7 @@ export const App: React.FC = () => {
     { key: 'users', label: 'Users & Staff', icon: <Users size={18} />, roles: ['super_admin', 'admin'] },
     { key: 'password-reset-queue', label: 'Password Reset Queue', icon: <KeyRound size={18} />, badge: pendingResetCount, roles: ['super_admin'] },
     { key: 'reports', label: 'Reports', icon: <BarChart3 size={18} />, roles: ['super_admin', 'admin'] },
-    { key: 'audit', label: 'Activity Log', icon: <History size={18} />, roles: ['super_admin', 'admin'] },
+    { key: 'audit', label: 'Activity History', icon: <History size={18} />, roles: ['super_admin', 'admin'] },
     { key: 'archives', label: 'Archives', icon: <Archive size={18} />, roles: ['super_admin'] },
     { key: 'settings', label: 'Master Data / Settings', icon: <Settings size={18} />, roles: ['super_admin'] },
   ];

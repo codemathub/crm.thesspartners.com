@@ -154,12 +154,12 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={cust ? `Customer Details — ${cust.name}` : 'Loading Customer Details...'}
+      title={cust ? `Enquiry Detail — ${cust.name}` : 'Loading Enquiry Detail...'}
       maxWidth="860px"
     >
       {loading && !data ? (
         <div style={{ padding: '40px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>
-          <div style={{ fontSize: '14px', fontWeight: 600 }}>Loading customer details...</div>
+          <div style={{ fontSize: '14px', fontWeight: 600 }}>Loading enquiry details...</div>
         </div>
       ) : !cust ? (
         <div style={{ padding: '24px', textAlign: 'center', color: '#B91C1C' }}>

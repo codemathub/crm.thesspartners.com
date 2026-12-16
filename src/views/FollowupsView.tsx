@@ -63,10 +63,23 @@ export const FollowupsView: React.FC = () => {
 
   // Schedule Follow-up Form
   const [newEnquiryId, setNewEnquiryId] = useState('');
+  const [targetSearch, setTargetSearch] = useState('');
+  const [targetSuggestions, setTargetSuggestions] = useState<any[]>([]);
+  const [showTargetDropdown, setShowTargetDropdown] = useState(false);
   const [newScheduledAt, setNewScheduledAt] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [submittingSchedule, setSubmittingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
+
+  const loadTargetSuggestions = async (q: string) => {
+    try {
+      const entity = followupScope === 'property' ? 'property' : 'enquiry';
+      const res = await api.getSuggestions(q.trim() || ' ', entity, 10);
+      setTargetSuggestions(res.suggestions || []);
+    } catch {
+      setTargetSuggestions([]);
+    }
+  };
 
   // Complete Follow-up Form
   const [completeOutcome, setCompleteOutcome] = useState('Client Interested - Requested Callback');
@@ -500,7 +513,7 @@ export const FollowupsView: React.FC = () => {
             color: followupScope === 'enquiry' ? '#FFFFFF' : '#334155',
           }}
         >
-          Customer Follow-ups
+          Enquiry Follow-ups
         </button>
         <button
           onClick={() => setFollowupScope('property')}
@@ -797,17 +810,26 @@ export const FollowupsView: React.FC = () => {
                 {scheduleError}
               </div>
             )}
-            <div>
+            <div style={{ position: 'relative' }}>
               <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                {followupScope === 'property' ? 'Property ID *' : 'Enquiry ID *'}
+                {followupScope === 'property' ? 'Search & Select Property *' : 'Search & Select Enquiry *'}
               </label>
               <input
                 type="text"
-                placeholder={followupScope === 'property' ? 'e.g. PROP00001' : 'e.g. ENQ00001'}
-                value={followupScope === 'property' ? newPropertyId : newEnquiryId}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  followupScope === 'property' ? setNewPropertyId(e.target.value) : setNewEnquiryId(e.target.value)
-                }
+                placeholder={followupScope === 'property' ? 'Search property ID, society, owner...' : 'Search enquiry ID, customer name, phone...'}
+                value={targetSearch || (followupScope === 'property' ? newPropertyId : newEnquiryId)}
+                onFocus={() => {
+                  setShowTargetDropdown(true);
+                  loadTargetSuggestions(targetSearch);
+                }}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  const val = e.target.value;
+                  setTargetSearch(val);
+                  if (followupScope === 'property') setNewPropertyId('');
+                  else setNewEnquiryId('');
+                  setShowTargetDropdown(true);
+                  loadTargetSuggestions(val);
+                }}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
@@ -816,8 +838,60 @@ export const FollowupsView: React.FC = () => {
                   fontSize: '13px',
                   boxSizing: 'border-box',
                 }}
-                required
+                required={!(followupScope === 'property' ? newPropertyId : newEnquiryId)}
               />
+              {(followupScope === 'property' ? newPropertyId : newEnquiryId) && (
+                <div style={{ marginTop: '4px', fontSize: '11px', color: '#15803D', fontWeight: 600 }}>
+                  Selected: {followupScope === 'property' ? newPropertyId : newEnquiryId}
+                </div>
+              )}
+              {showTargetDropdown && targetSuggestions.length > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    zIndex: 50,
+                    backgroundColor: '#FFFFFF',
+                    border: `1px solid ${themeTokens.colors.border}`,
+                    borderRadius: '8px',
+                    boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
+                    maxHeight: '210px',
+                    overflowY: 'auto',
+                    marginTop: '4px',
+                  }}
+                >
+                  {targetSuggestions.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        if (followupScope === 'property') setNewPropertyId(s.id);
+                        else setNewEnquiryId(s.id);
+                        setTargetSearch(`${s.title} (${s.id})`);
+                        setShowTargetDropdown(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        border: 'none',
+                        borderBottom: `1px solid ${themeTokens.colors.border}`,
+                        backgroundColor: '#FFFFFF',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
+                        {s.title} <span style={{ color: themeTokens.colors.primaryDark }}>({s.id})</span>
+                      </div>
+                      {s.subtitle && (
+                        <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>{s.subtitle}</div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>

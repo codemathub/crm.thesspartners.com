@@ -4,7 +4,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
-import { uiAlert } from '../components/ui/GlobalDialog';
+import { uiAlert, uiConfirm } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
 import {
   Archive,
@@ -17,6 +17,7 @@ import {
   Building,
   UserCheck,
   ShieldAlert,
+  Pencil,
 } from 'lucide-react';
 import { api, ArchiveStats, DealRecord, Property } from '../services/api';
 
@@ -39,6 +40,9 @@ export const ArchivesView: React.FC = () => {
   const [deleteModalItem, setDeleteModalItem] = useState<{ type: 'property' | 'enquiry'; id: string; title: string } | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
+  const [editingDeal, setEditingDeal] = useState<DealRecord | null>(null);
+  const [editDealPrice, setEditDealPrice] = useState('');
+  const [editDealRemarks, setEditDealRemarks] = useState('');
 
   const fetchStats = async () => {
     try {
@@ -212,14 +216,43 @@ export const ArchivesView: React.FC = () => {
     },
     {
       key: 'actions',
-      header: 'Details',
+      header: 'Actions',
       render: (d) => (
-        <Button
-          label="View Deal"
-          variant="outline"
-          size="sm"
-          onClick={() => setSelectedRecord({ ...d, _recordType: 'deal' })}
-        />
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <Button
+            label="View Deal"
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedRecord({ ...d, _recordType: 'deal' })}
+          />
+          <Button
+            label="Edit"
+            variant="outline"
+            size="sm"
+            icon={<Pencil size={12} />}
+            onClick={() => {
+              setEditingDeal(d);
+              setEditDealPrice(String((d as any).closed_amount ?? (d as any).final_price ?? ''));
+              setEditDealRemarks(String(d.final_remarks || ''));
+            }}
+          />
+          <Button
+            label="Delete"
+            variant="danger"
+            size="sm"
+            icon={<Trash2 size={12} />}
+            onClick={async () => {
+              if (!(await uiConfirm(`Permanently delete deal ${d.deal_id}?`, 'Delete Closed Deal'))) return;
+              try {
+                await api.deleteDeal(d.deal_id);
+                fetchData();
+                fetchStats();
+              } catch (err: any) {
+                uiAlert(err?.message || 'Could not delete deal', 'Error');
+              }
+            }}
+          />
+        </div>
       ),
     },
   ];
@@ -817,6 +850,65 @@ export const ArchivesView: React.FC = () => {
                 icon={<Trash2 size={12} />}
                 disabled={submittingAction || !deleteReason.trim()}
                 onClick={handleConfirmPermanentDelete}
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Edit Closed Deal Modal (Super Admin) */}
+      {editingDeal && (
+        <Modal
+          isOpen={!!editingDeal}
+          onClose={() => setEditingDeal(null)}
+          title={`Edit Deal ${editingDeal.deal_id}`}
+          maxWidth="460px"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                Final Closed Amount (₹)
+              </label>
+              <input
+                type="number"
+                value={editDealPrice}
+                onChange={(e) => setEditDealPrice(e.target.value)}
+                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, display: 'block', marginBottom: '4px' }}>
+                Final Remarks
+              </label>
+              <textarea
+                rows={3}
+                value={editDealRemarks}
+                onChange={(e) => setEditDealRemarks(e.target.value)}
+                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <Button label="Cancel" variant="outline" size="sm" onClick={() => setEditingDeal(null)} />
+              <Button
+                label={submittingAction ? 'Saving...' : 'Save Changes'}
+                variant="primary"
+                size="sm"
+                disabled={submittingAction}
+                onClick={async () => {
+                  setSubmittingAction(true);
+                  try {
+                    await api.updateDeal(editingDeal.deal_id, {
+                      closed_amount: Number(editDealPrice) || (editingDeal as any).closed_amount,
+                      final_remarks: editDealRemarks.trim(),
+                    });
+                    setEditingDeal(null);
+                    fetchData();
+                  } catch (err: any) {
+                    uiAlert(err?.message || 'Could not update deal', 'Error');
+                  } finally {
+                    setSubmittingAction(false);
+                  }
+                }}
               />
             </div>
           </div>

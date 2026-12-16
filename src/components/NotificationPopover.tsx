@@ -190,6 +190,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
     try {
       setNotifications([]);
       setUnreadCount(0);
+      setToastNotif(null);
       await Promise.all([
         api.markAllNotificationsRead(),
         api.dismissAllAnnouncements(),
@@ -204,20 +205,31 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onNavi
     try {
       if (!notif.is_read) {
         await api.markNotificationRead(notif.id);
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
-        );
+        setNotifications((prev) => prev.filter((n) => n.id !== notif.id));
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     } catch {
       // ignore
     }
     setIsOpen(false);
+    setToastNotif(null);
 
-    // Route intelligently based on notification type
-    if (notif.notification_type?.includes('visit') || notif.entity_type === 'visit') {
+    const nType = String(notif.notification_type || '').toLowerCase();
+    const eType = String(notif.entity_type || '').toLowerCase();
+
+    if (eType === 'meeting' || nType.includes('meeting')) {
+      onNavigate('meetings');
+    } else if (eType === 'followup' || nType.includes('followup')) {
+      onNavigate('followups');
+    } else if (eType === 'property' || nType.includes('property') || nType.includes('verification') || nType.includes('policy')) {
+      onNavigate('inventory');
+    } else if (nType.includes('password_reset') || eType === 'password_reset') {
+      onNavigate('password-reset-queue');
+    } else if (eType === 'deal' || nType.includes('deal')) {
+      onNavigate(nType.includes('closed') ? 'closed-deals' : 'closing-deals');
+    } else if (eType === 'visit' || nType.includes('visit')) {
       onNavigate('visits');
-    } else if (notif.notification_type?.includes('lead') || notif.entity_type === 'enquiry') {
+    } else if (eType === 'enquiry' || eType === 'customer' || nType.includes('lead') || nType.includes('enquiry')) {
       onNavigate('customers');
     } else {
       onNavigate('tasks');

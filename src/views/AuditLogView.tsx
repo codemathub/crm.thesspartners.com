@@ -77,6 +77,7 @@ export const AuditLogView: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>('');
   const [search, setSearch] = useState<string>('');
   const [selectedEvent, setSelectedEvent] = useState<AuditEventItem | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -112,6 +113,7 @@ export const AuditLogView: React.FC = () => {
 
   const fetchAuditLogs = async (query = search, category = categoryFilter, targetPage = page, incAdmin = includeAdmin, entId = selectedEntityId) => {
     setLoading(true);
+    setErrorMsg('');
     try {
       const catList = ['enquiry', 'properties', 'visits', 'meetings', 'users', 'performance', 'admin', 'policy', 'deletions'];
       const isCategory = catList.includes(category);
@@ -129,6 +131,7 @@ export const AuditLogView: React.FC = () => {
       setTotalPages(res.pages || Math.max(1, Math.ceil((res.total || 0) / PAGE_SIZE)));
     } catch (err: any) {
       console.error('Failed to load real audit logs:', err);
+      setErrorMsg(err?.message || 'Could not load activity logs.');
     } finally {
       setLoading(false);
     }
@@ -627,17 +630,31 @@ export const AuditLogView: React.FC = () => {
     },
     {
       key: 'actions',
-      header: 'Details',
+      header: 'Actions',
       render: (e) => (
-            <Button
-              label="Inspect"
-              size="sm"
-              variant="outline"
-              icon={<Eye size={12} />}
-              onClick={() => {
-                setSelectedEvent(e);
-              }}
-            />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }} onClick={(evt) => evt.stopPropagation()}>
+          <Button
+            label="Inspect"
+            size="sm"
+            variant="outline"
+            icon={<Eye size={12} />}
+            onClick={() => {
+              setSelectedEvent(e);
+            }}
+          />
+          <Button
+            label="Delete"
+            size="sm"
+            variant="danger"
+            icon={<Trash2 size={12} />}
+            onClick={async () => {
+              if (!(await uiConfirm('Permanently delete this log entry?', 'Delete Log Entry'))) return;
+              await api.deleteAuditLog(e.id);
+              setEvents((prev) => prev.filter((x) => x.id !== e.id));
+              setTotalCount((c) => Math.max(0, c - 1));
+            }}
+          />
+        </div>
       ),
     },
   ];
@@ -772,11 +789,11 @@ export const AuditLogView: React.FC = () => {
             <div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(110px, 1fr))', gap: '10px', marginBottom: '14px' }}>
                 {[
-                  { key: 'visits' as const, label: 'Visits', count: perfData.counts?.visits || 0 },
-                  { key: 'enquiries' as const, label: 'Enquiries', count: perfData.counts?.enquiries || 0 },
-                  { key: 'meetings' as const, label: 'Meetings', count: perfData.counts?.meetings || 0 },
-                  { key: 'deals' as const, label: 'Deals', count: perfData.counts?.deals || 0 },
-                  { key: 'other_actions' as const, label: 'Other Actions', count: perfData.counts?.other_actions || 0 },
+                  { key: 'visits' as const, label: 'Visits', count: perfData.visits?.total ?? perfData.counts?.visits ?? 0 },
+                  { key: 'enquiries' as const, label: 'Enquiries', count: perfData.enquiries?.total ?? perfData.counts?.enquiries ?? 0 },
+                  { key: 'meetings' as const, label: 'Meetings', count: perfData.meetings?.total ?? perfData.counts?.meetings ?? 0 },
+                  { key: 'deals' as const, label: 'Deals', count: perfData.deals?.total ?? perfData.counts?.deals ?? 0 },
+                  { key: 'other_actions' as const, label: 'Other Actions', count: perfData.other_actions?.total ?? perfData.counts?.other_actions ?? 0 },
                 ].map((box) => (
                   <button
                     key={box.key}
@@ -796,25 +813,37 @@ export const AuditLogView: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto' }}>
-                {(perfData[perfSection] || []).length === 0 ? (
-                  <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>No items in {perfSection.replace('_', ' ')}.</div>
-                ) : (
-                  (perfData[perfSection] || []).map((item: any, idx: number) => (
-                    <div
-                      key={idx}
-                      onClick={() => openRecordTimeline(item.entity_type || perfSection.slice(0, -1), item.entity_id || item.visit_id || item.enquiry_id || item.id || item.deal_id, item.title || item.customer_name)}
-                      style={{ padding: '10px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '13px' }}>{item.customer_name || item.property_label || item.summary || item.entity_id || item.id}</div>
-                        <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>{item.status || item.outcome || item.action_label || ''}</div>
-                      </div>
-                      <span style={{ fontSize: '11px', color: themeTokens.colors.primaryDark, fontWeight: 700 }}>View Story →</span>
-                    </div>
-                  ))
-                )}
-              </div>
+              {(() => {
+                const rawSection = perfData[perfSection];
+                const perfItems: any[] = Array.isArray(rawSection)
+                  ? rawSection
+                  : Array.isArray(rawSection?.items)
+                    ? rawSection.items
+                    : [];
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto' }}>
+                    {perfItems.length === 0 ? (
+                      <div style={{ fontSize: '12px', color: themeTokens.colors.textSecondary }}>No items in {perfSection.replace('_', ' ')}.</div>
+                    ) : (
+                      perfItems.map((item: any, idx: number) => (
+                        <div
+                          key={item.id || idx}
+                          onClick={() => openRecordTimeline(item.entity_type || perfSection.slice(0, -1), item.entity_id || item.visit_id || item.enquiry_id || item.id || item.deal_id, item.title || item.customer_name)}
+                          style={{ padding: '10px 12px', borderRadius: '8px', border: `1px solid ${themeTokens.colors.border}`, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                        >
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '13px' }}>{item.title || item.customer_name || item.property_label || item.summary || item.entity_id || item.id}</div>
+                            <div style={{ fontSize: '11px', color: themeTokens.colors.textSecondary }}>
+                              {[item.subtitle, item.status, item.notes].filter(Boolean).join(' • ') || 'Recorded'}
+                            </div>
+                          </div>
+                          <span style={{ fontSize: '11px', color: themeTokens.colors.primaryDark, fontWeight: 700 }}>View Story →</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </Card>
@@ -930,6 +959,11 @@ export const AuditLogView: React.FC = () => {
       )}
 
       {/* Real Audit Events Table + Pagination */}
+      {errorMsg && (
+        <div style={{ marginBottom: '12px', padding: '12px 16px', borderRadius: '8px', backgroundColor: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', fontSize: '13px', fontWeight: 600 }}>
+          {errorMsg}
+        </div>
+      )}
       <Card>
         {loading && events.length === 0 ? (
           <div style={{ padding: '40px', textAlign: 'center', color: themeTokens.colors.textSecondary }}>

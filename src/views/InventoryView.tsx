@@ -118,7 +118,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       } else {
         api.getProperty(initialPropertyId).then((p) => {
           if (p) setSelectedProperty(p);
-        }).catch(() => {});
+        }).catch(() => { });
       }
       if (onClearInitialPropertyId) onClearInitialPropertyId();
     }
@@ -508,7 +508,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
-            Property Inventory Directory
+            Inventory
           </h1>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>
             All company properties with server-generated 5-letter + 3-digit Property IDs, society references, and pricing.
@@ -539,7 +539,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           />
           {isAdminOrSuper && (
             <Button
-              label="Add Property"
+              label="Add Inventory"
               variant="primary"
               icon={<Plus size={14} />}
               onClick={() => setAddModalOpen(true)}
@@ -709,7 +709,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       <Modal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Add Property Inventory"
+        title="Add Inventory"
       >
         <form onSubmit={handleCreateProperty} style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '75vh', overflowY: 'auto', paddingRight: '6px' }}>
           {formError && (
@@ -1239,16 +1239,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       border: `1.5px solid ${themeTokens.colors.border}`,
                       backgroundColor:
                         selectedProperty.status === 'available' ? '#DCFCE7' :
-                        selectedProperty.status === 'rented' ? '#DBEAFE' :
-                        selectedProperty.status === 'sold' ? '#E0E7FF' :
-                        selectedProperty.status === 'under_negotiation' ? '#FEF3C7' :
-                        selectedProperty.status === 'reserved' ? '#F3E8FF' : '#F3F4F6',
+                          selectedProperty.status === 'rented' ? '#DBEAFE' :
+                            selectedProperty.status === 'sold' ? '#E0E7FF' :
+                              selectedProperty.status === 'under_negotiation' ? '#FEF3C7' :
+                                selectedProperty.status === 'reserved' ? '#F3E8FF' : '#F3F4F6',
                       color:
                         selectedProperty.status === 'available' ? '#166534' :
-                        selectedProperty.status === 'rented' ? '#1E40AF' :
-                        selectedProperty.status === 'sold' ? '#3730A3' :
-                        selectedProperty.status === 'under_negotiation' ? '#92400E' :
-                        selectedProperty.status === 'reserved' ? '#6B21A8' : '#374151',
+                          selectedProperty.status === 'rented' ? '#1E40AF' :
+                            selectedProperty.status === 'sold' ? '#3730A3' :
+                              selectedProperty.status === 'under_negotiation' ? '#92400E' :
+                                selectedProperty.status === 'reserved' ? '#6B21A8' : '#374151',
                       cursor: updatingStatus ? 'wait' : 'pointer',
                       outline: 'none',
                     }}
@@ -1591,24 +1591,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 12 }}>
                 <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>
                   {isAdminOrSuper && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingProperty({ ...selectedProperty })}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      border: '1px solid #BFDBFE',
-                      background: '#EFF6FF',
-                      color: '#1D4ED8',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Edit Property
-                  </button>
-                )}
-                {isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days'
+                    <button
+                      type="button"
+                      onClick={() => setEditingProperty({ ...selectedProperty })}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 6,
+                        border: '1px solid #BFDBFE',
+                        background: '#EFF6FF',
+                        color: '#1D4ED8',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Edit Property
+                    </button>
+                  )}
+                  {isAdminOrSuper && (selectedProperty as any).policy_plan === '15_days'
                     ? '15-Day Urgent Policy & Verification Checklist'
                     : 'Verification Checklist (Photos & Live Video)'}
                 </div>

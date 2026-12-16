@@ -512,7 +512,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         <span
           onClick={() => setCustomer360Id(c.customer_id)}
           style={{ fontWeight: 600, cursor: 'pointer', color: '#1E293B' }}
-          title="Open Customer Details"
+          title="Open Enquiry Details"
         >
           {c.name}
         </span>
@@ -618,7 +618,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             if (targetId) setCustomer360Id(targetId);
           }}
           style={{ cursor: 'pointer' }}
-          title="Click to view Customer Details"
+          title="Click to view Enquiry Details"
         >
           <div
             style={{
@@ -721,7 +721,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
-            Customers & Enquiries Directory
+            Enquiries
           </h1>
           <p style={{ fontSize: '13px', color: themeTokens.colors.textSecondary, marginTop: '2px' }}>
             Unified customer profiles with multiple enquiries per client, duplicate phone detection, and lifecycle tracking.

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { themeTokens } from '../theme/tokens';
 import { api } from '../services/api';
 import { Search, X, Check, Building, FileText, User } from 'lucide-react';
@@ -15,7 +15,7 @@ export interface AutocompleteIdInputProps {
 
 export const AutocompleteIdInput: React.FC<AutocompleteIdInputProps> = ({
   label,
-  placeholder = 'Type 2-3 chars (e.g. AE, 203, ENQ)...',
+  placeholder = 'Search by name, phone, or ID...',
   value,
   onChange,
   entityType = 'all',
@@ -136,9 +136,6 @@ export const AutocompleteIdInput: React.FC<AutocompleteIdInputProps> = ({
           <label style={{ fontSize: '12px', fontWeight: 600, color: themeTokens.colors.textPrimary }}>
             {label} {required && <span style={{ color: '#DC2626' }}>*</span>}
           </label>
-          <span style={{ fontSize: '10px', fontWeight: 700, color: '#6366F1' }}>
-            ⚡ Smart Autocomplete (2-3 chars)
-          </span>
         </div>
       )}
 
