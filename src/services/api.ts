@@ -627,6 +627,7 @@ export const api = {
     followupId: string,
     data: {
       outcome: string;
+      notes?: string;
       remarks?: string;
       next_followup_at?: string;
       next_followup_notes?: string;

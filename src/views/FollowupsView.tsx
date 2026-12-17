@@ -173,6 +173,7 @@ export const FollowupsView: React.FC = () => {
     try {
       await api.completeFollowUp(completeModalItem.followup_id, {
         outcome: completeOutcome,
+        notes: completeRemarks.trim() || 'Completed',
         remarks: completeRemarks.trim() || undefined,
         next_followup_at: chainNext && nextScheduledAt ? new Date(nextScheduledAt).toISOString() : undefined,
         next_followup_notes: chainNext && nextNotes ? nextNotes.trim() : undefined,
