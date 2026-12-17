@@ -778,7 +778,6 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
               { key: 'open_pool', label: `Open Claim Pool (${openClaimsCount})` },
               { key: 'today', label: `Today's Schedule (${todayVisitsCount})` },
               { key: 'completed', label: 'Completed' },
-              { key: 'completed', label: 'Completed' },
               { key: 'history', label: 'All History' },
             ].map((tab) => (
               <button
