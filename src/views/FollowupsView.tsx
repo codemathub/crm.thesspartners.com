@@ -202,6 +202,7 @@ export const FollowupsView: React.FC = () => {
       await api.rescheduleFollowUp(rescheduleModalItem.followup_id, {
         new_scheduled_at: new Date(rescheduleDate).toISOString(),
         reason: rescheduleReason.trim(),
+        notes: rescheduleReason.trim(),
       });
       setRescheduleModalItem(null);
       setRescheduleDate('');
