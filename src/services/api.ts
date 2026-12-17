@@ -638,10 +638,11 @@ export const api = {
     data: {
       new_scheduled_at: string;
       reason: string;
+      notes?: string;
     }
   ) => request<FollowUp>(`/followups/${followupId}/reschedule`, { method: 'POST', body: JSON.stringify(data) }),
   cancelFollowUp: (followupId: string, reason: string) =>
-    request<FollowUp>(`/followups/${followupId}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    request<FollowUp>(`/followups/${followupId}/cancel`, { method: 'POST', body: JSON.stringify({ reason, notes: reason }) }),
   addFollowUpNote: (
     followupId: string,
     data: { notes: string; outcome?: string; remarks?: string }
