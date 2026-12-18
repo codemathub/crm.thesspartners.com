@@ -1744,28 +1744,37 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
                     {enquiryTimeline.map((item: any, idx: number) => {
-                      const isVisit = item.type === 'visit';
-                      const isFollowup = item.type === 'followup';
-                      const isStatus = item.event_type?.includes('status') || item.type === 'status_change';
-                      const isCreated = item.event_type?.includes('created');
+                      const evType = String(item.event_type || item.type || '');
+                      const isVisit = item.type === 'visit' || evType.startsWith('visit.');
+                      const isFollowup = item.type === 'followup' || evType.startsWith('followup.');
+                      const isMeeting = item.type === 'meeting' || evType.startsWith('meeting.');
+                      const isDeal = item.type === 'deal' || evType.startsWith('deal.');
+                      const isStatus = evType.includes('status') || item.type === 'status_change';
+                      const isCreated = evType.includes('created');
+                      const det = item.details || {};
+                      const title = item.title || evType.replace(/[._]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) || 'Activity';
+                      const description = item.description || det.message || item.notes || item.remarks || det.notes || det.remarks || item.outcome || '';
+                      const assignedTo = item.assigned_to_name || det.assigned_to_name || det.to;
 
                       return (
                         <div
-                          key={idx}
+                          key={item.id || idx}
                           style={{
                             padding: '10px 12px',
                             borderRadius: '6px',
-                            backgroundColor: isVisit ? '#F0FDF4' : isFollowup ? '#FFFBEB' : '#F8FAFC',
-                            border: `1px solid ${isVisit ? '#BBF7D0' : isFollowup ? '#FDE68A' : '#E2E8F0'}`,
+                            backgroundColor: isVisit ? '#F0FDF4' : isFollowup ? '#FFFBEB' : isMeeting ? '#EFF6FF' : isDeal ? '#F5F3FF' : '#F8FAFC',
+                            border: `1px solid ${isVisit ? '#BBF7D0' : isFollowup ? '#FDE68A' : isMeeting ? '#BFDBFE' : isDeal ? '#DDD6FE' : '#E2E8F0'}`,
                             fontSize: '12px',
                           }}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#1E293B' }}>
                               {isVisit ? (
                                 <Calendar size={13} color="#15803D" />
                               ) : isFollowup ? (
                                 <Clock size={13} color="#B45309" />
+                              ) : isMeeting ? (
+                                <UserCheck size={13} color="#1D4ED8" />
                               ) : isCreated ? (
                                 <CheckCircle2 size={13} color="#4338CA" />
                               ) : isStatus ? (
@@ -1773,32 +1782,33 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                               ) : (
                                 <FileText size={13} color="#475569" />
                               )}
-                              <span>
-                                {isVisit
-                                  ? `Site Showing: ${item.status || 'Scheduled'}`
-                                  : isFollowup
-                                  ? 'Executive Note / Follow-up'
-                                  : item.title || item.event_type || 'Activity'}
-                              </span>
+                              <span>{title}</span>
                             </div>
-                            <span style={{ fontSize: '10px', color: '#64748B' }}>
+                            <span style={{ fontSize: '10px', color: '#64748B', whiteSpace: 'nowrap' }}>
                               {item.created_at || item.timestamp || item.scheduled_at
                                 ? formatDateTime(item.created_at || item.timestamp || item.scheduled_at)
                                 : ''}
                             </span>
                           </div>
 
-                          {/* Event Description & Remarks */}
-                          <div style={{ marginTop: '4px', color: '#334155' }}>
-                            {item.notes || item.remarks || item.outcome || item.details?.notes || (item.details ? JSON.stringify(item.details) : '')}
-                          </div>
+                          {description && (
+                            <div style={{ marginTop: '4px', color: '#334155', whiteSpace: 'pre-wrap' }}>
+                              {description}
+                            </div>
+                          )}
 
-                          {/* Executive Name */}
+                          {assignedTo && (
+                            <div style={{ marginTop: '4px', fontSize: '11px', color: '#1D4ED8', fontWeight: 600 }}>
+                              Assigned to: {assignedTo}
+                            </div>
+                          )}
+
                           <div style={{ marginTop: '4px', fontSize: '10px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <span>Executive:</span>
+                            <span>By:</span>
                             <strong style={{ color: '#0F172A' }}>
                               {item.actor_name || item.executive_name || item.created_by_name || 'System / Auto'}
                             </strong>
+                            {item.actor_role && <span>({String(item.actor_role).replace(/_/g, ' ')})</span>}
                           </div>
                         </div>
                       );

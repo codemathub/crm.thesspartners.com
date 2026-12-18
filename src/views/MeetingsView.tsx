@@ -306,8 +306,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       )}
 
       {scheduleOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <form onSubmit={handleSchedule} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 440, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
+          <form onSubmit={handleSchedule} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 460, maxHeight: '90vh', overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Schedule Meeting</h2>
             <AutocompleteIdInput
               label="Target Enquiry / Client"
@@ -356,8 +356,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
       )}
 
       {dealMeeting && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <form onSubmit={handleConfirmDealClose} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 480, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
+          <form onSubmit={handleConfirmDealClose} style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Meeting Successful — {dealMeeting.id}</h2>
             <select value={conversionType} onChange={(e) => setConversionType(e.target.value as any)} style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }}>
               <option value="direct_property">Via Direct Property</option>
@@ -389,7 +389,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
         </div>
       )}
       {assignMeetingItem && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: 16 }}>
           <form
             onSubmit={async (e) => {
               e.preventDefault();

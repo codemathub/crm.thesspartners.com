@@ -27,12 +27,12 @@ export const Modal: React.FC<ModalProps> = ({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        backgroundColor: 'rgba(15, 23, 42, 0.5)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 1000,
-        padding: '20px',
+        zIndex: 1100,
+        padding: '16px',
       }}
       onClick={onClose}
     >
@@ -40,10 +40,13 @@ export const Modal: React.FC<ModalProps> = ({
         style={{
           width: '100%',
           maxWidth,
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
           backgroundColor: themeTokens.colors.surface,
           borderRadius: themeTokens.borderRadius.lg,
-          padding: '24px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+          padding: '22px 24px',
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.14), 0 10px 10px -5px rgba(0, 0, 0, 0.06)',
           position: 'relative',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -53,15 +56,17 @@ export const Modal: React.FC<ModalProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '16px',
+            marginBottom: '14px',
             borderBottom: `1px solid ${themeTokens.colors.border}`,
             paddingBottom: '12px',
+            flexShrink: 0,
           }}
         >
-          <h2 style={{ fontSize: '17px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
+          <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: themeTokens.colors.textPrimary }}>
             {title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             style={{
               background: 'transparent',
@@ -69,14 +74,17 @@ export const Modal: React.FC<ModalProps> = ({
               cursor: 'pointer',
               color: themeTokens.colors.textSecondary,
               padding: '4px',
-              borderRadius: '4px',
+              borderRadius: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
             aria-label="Close modal"
           >
             <X size={18} />
           </button>
         </div>
-        <div>{children}</div>
+        <div style={{ overflowY: 'auto', paddingRight: '2px' }}>{children}</div>
       </div>
     </div>
   );
