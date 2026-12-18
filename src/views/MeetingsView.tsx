@@ -22,6 +22,9 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
   const [staffUsers, setStaffUsers] = useState<any[]>([]);
   const [respUserId, setRespUserId] = useState('');
   const [respUserName, setRespUserName] = useState('');
+  const [assignMeetingItem, setAssignMeetingItem] = useState<any | null>(null);
+  const [assignUserId, setAssignUserId] = useState('');
+  const [assignNotes, setAssignNotes] = useState('');
 
   // Deal Close modal
   const [dealMeeting, setDealMeeting] = useState<any | null>(null);
@@ -50,7 +53,13 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
   useEffect(() => {
     loadMeetings();
     const timer = setInterval(loadMeetings, 15000);
-    api.getUsers().then((r: any) => setStaffUsers(r?.items || r || [])).catch(() => {});
+    api.getUsers().then((r: any) => {
+      const list = r?.items || r || [];
+      setStaffUsers(list.filter((u: any) =>
+        ['super_admin', 'admin', 'executive', 'field_executive'].includes(String(u.role || '').toLowerCase()) &&
+        String(u.account_status || 'active').toLowerCase() === 'active'
+      ));
+    }).catch(() => {});
     return () => clearInterval(timer);
   }, [loadMeetings]);
 
@@ -228,6 +237,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                 <div><strong>Property:</strong> {m.property_label || m.property_id}</div>
                 <div><strong>When:</strong> {new Date(m.scheduled_at).toLocaleString()}</div>
                 <div><strong>By:</strong> {m.scheduled_by_name}</div>
+                {m.responsible_user_name && <div><strong>Assigned to:</strong> {m.responsible_user_name}</div>}
                 {m.notes && <div><strong>Notes:</strong> {m.notes}</div>}
                 {m.field_notes && <div style={{ color: '#1D4ED8', marginTop: 4 }}><strong>Field Note ({m.field_notified_by_name || 'Field Exec'}):</strong> {m.field_notes}</div>}
                 {m.outcome_reason && <div style={{ color: '#DC2626' }}><strong>Reason:</strong> {m.outcome_reason}</div>}
@@ -267,6 +277,18 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                     >
                       <RotateCcw size={14} /> Resched
                     </button>
+                    {userRole.toLowerCase() !== 'field_executive' && (
+                      <button
+                        onClick={() => {
+                          setAssignMeetingItem(m);
+                          setAssignUserId(m.responsible_user_id || '');
+                          setAssignNotes(m.notes || '');
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '7px 10px', borderRadius: 8, border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                      >
+                        Assign
+                      </button>
+                    )}
                   </>
                 )}
                 {canDelete && (
@@ -361,6 +383,64 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
               <button type="button" onClick={() => setDealMeeting(null)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff' }}>Cancel</button>
               <button type="submit" disabled={submitting} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#16A34A', color: '#fff', fontWeight: 600 }}>
                 {submitting ? 'Saving...' : 'Move to Closing Deals'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {assignMeetingItem && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!assignUserId || submitting) return;
+              setSubmitting(true);
+              try {
+                await api.assignMeeting(assignMeetingItem.id, {
+                  responsible_user_id: assignUserId,
+                  notes: assignNotes.trim() || undefined,
+                });
+                setAssignMeetingItem(null);
+                loadMeetings();
+              } catch (err: any) {
+                await uiAlert(err.message || 'Failed to assign meeting', 'Assignment Error');
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            style={{ background: '#fff', borderRadius: 14, width: '100%', maxWidth: 460, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}
+          >
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Assign Meeting — {assignMeetingItem.id}</h2>
+            <div style={{ background: '#F8FAFC', padding: 10, borderRadius: 8, fontSize: 12, border: '1px solid #E2E8F0' }}>
+              <div><strong>Enquiry / Customer:</strong> {assignMeetingItem.customer_name || assignMeetingItem.enquiry_id} ({assignMeetingItem.enquiry_id})</div>
+              <div><strong>Property:</strong> {assignMeetingItem.property_label || assignMeetingItem.property_id}</div>
+              <div><strong>Date & Time:</strong> {new Date(assignMeetingItem.scheduled_at).toLocaleString()}</div>
+              <div><strong>Current Assignee:</strong> {assignMeetingItem.responsible_user_name || 'Unassigned'}</div>
+            </div>
+            <select
+              value={assignUserId}
+              onChange={(e) => setAssignUserId(e.target.value)}
+              required
+              style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff' }}
+            >
+              <option value="">Select Executive, Field Executive, or Admin...</option>
+              {staffUsers.map((u: any) => (
+                <option key={String(u.id || u._id)} value={String(u.id || u._id)}>
+                  {u.full_name || u.email} ({u.role})
+                </option>
+              ))}
+            </select>
+            <textarea
+              rows={3}
+              placeholder="Notes or instructions for the assigned person (optional)"
+              value={assignNotes}
+              onChange={(e) => setAssignNotes(e.target.value)}
+              style={{ padding: 8, borderRadius: 8, border: '1px solid #CBD5E1' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+              <button type="button" onClick={() => setAssignMeetingItem(null)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff' }}>Cancel</button>
+              <button type="submit" disabled={submitting} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#0F766E', color: '#fff', fontWeight: 600 }}>
+                {submitting ? 'Assigning...' : 'Confirm Assignment'}
               </button>
             </div>
           </form>

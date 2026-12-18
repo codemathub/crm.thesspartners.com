@@ -156,7 +156,10 @@ export const VisitsView: React.FC<VisitsViewProps> = ({
   const fetchUsers = async () => {
     try {
       const res = await api.getUsers();
-      const execs = res.filter((u: any) => ['executive', 'field_executive', 'admin'].includes(u.role));
+      const execs = res.filter((u: any) =>
+        ['executive', 'field_executive', 'admin'].includes(String(u.role || '').toLowerCase()) &&
+        String(u.account_status || 'active').toLowerCase() === 'active'
+      );
       setExecutives(execs);
     } catch {
       // ignore

@@ -1323,7 +1323,23 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               <div><strong>Primary Phone:</strong> {selectedCustomerDetail.customer.primary_phone}</div>
               <div><strong>Customer Type:</strong> {selectedCustomerDetail.customer.customer_type}</div>
               <div><strong>Priority:</strong> {selectedCustomerDetail.customer.priority}</div>
-              <div><strong>Lead Source:</strong> {selectedCustomerDetail.customer.lead_source || 'Walk-in'}</div>
+              <div>
+                <strong>Lead Source:</strong> {selectedCustomerDetail.customer.lead_source || 'Walk-in'}
+                {(() => {
+                  const lso = (selectedCustomerDetail.customer as any).lead_source_other ||
+                    (selectedCustomerDetail.enquiries || []).find((e: any) => e.lead_source_other)?.lead_source_other;
+                  if (!lso || (!lso.source_name && !lso.name && !lso.phone && !lso.details)) return null;
+                  return (
+                    <div style={{ marginTop: 4, padding: '6px 8px', backgroundColor: '#F8FAFC', borderRadius: 6, border: '1px solid #E2E8F0', fontSize: 12 }}>
+                      <div style={{ fontWeight: 600, color: '#475569' }}>Other Source Details</div>
+                      {lso.source_name && <div>Source: {lso.source_name}</div>}
+                      {lso.name && <div>Contact Person: {lso.name}</div>}
+                      {lso.phone && <div>Contact Number: {lso.phone}</div>}
+                      {lso.details && <div>Details: {lso.details}</div>}
+                    </div>
+                  );
+                })()}
+              </div>
               {selectedCustomerDetail.customer.notes && (
                 <div style={{ gridColumn: 'span 2' }}><strong>Notes:</strong> {selectedCustomerDetail.customer.notes}</div>
               )}
@@ -1521,11 +1537,18 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                         {(selectedEnquiryDetail as any).move_in_by || selectedEnquiryDetail.move_in_date || 'Flexible'}
                       </div>
                     </div>
-                    {selectedEnquiryDetail.lead_source && (
+                    {(selectedEnquiryDetail.lead_source || selectedEnquiryDetail.lead_source_other) && (
                       <div style={{ gridColumn: '1 / -1', padding: '8px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px', fontSize: 12 }}>
-                        <strong>Lead Source:</strong> {selectedEnquiryDetail.lead_source}
-                        {selectedEnquiryDetail.lead_source === 'Other' && selectedEnquiryDetail.lead_source_other && (
-                          <span> — {selectedEnquiryDetail.lead_source_other.name || '—'} {selectedEnquiryDetail.lead_source_other.phone ? `(${selectedEnquiryDetail.lead_source_other.phone})` : ''} {selectedEnquiryDetail.lead_source_other.details || ''}</span>
+                        {selectedEnquiryDetail.lead_source && (
+                          <div><strong>Lead Source:</strong> {selectedEnquiryDetail.lead_source}</div>
+                        )}
+                        {selectedEnquiryDetail.lead_source_other && (selectedEnquiryDetail.lead_source_other.source_name || selectedEnquiryDetail.lead_source_other.name || selectedEnquiryDetail.lead_source_other.phone || selectedEnquiryDetail.lead_source_other.details) && (
+                          <div style={{ marginTop: 4, paddingTop: 4, borderTop: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+                            {selectedEnquiryDetail.lead_source_other.source_name && <span><strong>Source:</strong> {selectedEnquiryDetail.lead_source_other.source_name}</span>}
+                            {selectedEnquiryDetail.lead_source_other.name && <span><strong>Contact:</strong> {selectedEnquiryDetail.lead_source_other.name}</span>}
+                            {selectedEnquiryDetail.lead_source_other.phone && <span><strong>Phone:</strong> {selectedEnquiryDetail.lead_source_other.phone}</span>}
+                            {selectedEnquiryDetail.lead_source_other.details && <span><strong>Details:</strong> {selectedEnquiryDetail.lead_source_other.details}</span>}
+                          </div>
                         )}
                       </div>
                     )}
