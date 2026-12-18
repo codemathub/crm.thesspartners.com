@@ -27,6 +27,10 @@ import {
   Building,
   CheckCircle2,
   RotateCcw,
+  Clock,
+  UserCheck,
+  FileText,
+  Calendar,
 } from 'lucide-react';
 import { api, Property, Society, MasterDataOption, AdditionalCharge, validateMobileNumber } from '../services/api';
 import { ExcelImportModal } from '../components/ExcelImportModal';
@@ -1696,20 +1700,82 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
               )}
 
-              {propTimeline.length > 0 && (
-                <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#F8FAFC', border: '1px solid #E2E8F0', maxHeight: 220, overflowY: 'auto' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: '#0F172A' }}>Property Activity Log ({propTimeline.length})</div>
-                  {propTimeline.map((ev) => (
-                    <div key={ev.id} style={{ padding: '6px 0', borderBottom: '1px solid #E2E8F0', fontSize: 12 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-                        <span>{ev.event_type}</span>
-                        <span style={{ color: '#64748B', fontWeight: 400 }}>{new Date(ev.timestamp || ev.created_at).toLocaleString()}</span>
-                      </div>
-                      <div style={{ color: '#475569' }}>By {ev.actor_name}{ev.details?.message ? ` — ${ev.details.message}` : ''}</div>
-                    </div>
-                  ))}
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#0F172A', letterSpacing: '0.04em' }}>
+                    PROPERTY ACTIVITY LOG
+                  </div>
+                  <span style={{ fontSize: 11, color: '#64748B' }}>{propTimeline.length} events logged</span>
                 </div>
-              )}
+
+                {propTimeline.length === 0 ? (
+                  <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8', fontSize: 12 }}>
+                    No activity logged yet for this property.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
+                    {propTimeline.map((ev: any, idx: number) => {
+                      const type = String(ev.event_type || ev.type || '');
+                      const isVisit = type.startsWith('visit.') || ev.type === 'visit';
+                      const isFollowup = type.startsWith('followup.') || ev.type === 'followup';
+                      const isMeeting = type.startsWith('meeting.') || ev.type === 'meeting';
+                      const isCreated = type.includes('created');
+                      const isStatus = type.includes('status') || type.includes('archived') || type.includes('restored') || type.includes('verification');
+                      const title = ev.title || type.replace(/[._]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) || 'Activity';
+                      const description = ev.description || ev.details?.message || ev.details?.notes || ev.remarks || ev.notes || (ev.details && typeof ev.details === 'object' ? JSON.stringify(ev.details) : '');
+                      const actor = ev.actor_name || ev.executive_name || ev.created_by_name || 'System / Auto';
+                      const when = ev.timestamp || ev.created_at || ev.scheduled_at;
+
+                      return (
+                        <div
+                          key={ev.id || idx}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: 6,
+                            backgroundColor: isVisit ? '#F0FDF4' : isFollowup ? '#FFFBEB' : isMeeting ? '#EFF6FF' : '#F8FAFC',
+                            border: `1px solid ${isVisit ? '#BBF7D0' : isFollowup ? '#FDE68A' : isMeeting ? '#BFDBFE' : '#E2E8F0'}`,
+                            fontSize: 12,
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#1E293B' }}>
+                              {isVisit ? (
+                                <Calendar size={13} color="#15803D" />
+                              ) : isFollowup ? (
+                                <Clock size={13} color="#B45309" />
+                              ) : isMeeting ? (
+                                <UserCheck size={13} color="#1D4ED8" />
+                              ) : isCreated ? (
+                                <CheckCircle2 size={13} color="#4338CA" />
+                              ) : isStatus ? (
+                                <UserCheck size={13} color="#4F46E5" />
+                              ) : (
+                                <FileText size={13} color="#475569" />
+                              )}
+                              <span>{title}</span>
+                            </div>
+                            <span style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap' }}>
+                              {when ? formatDateTime(when) : ''}
+                            </span>
+                          </div>
+
+                          {description && (
+                            <div style={{ marginTop: 4, color: '#334155', whiteSpace: 'pre-wrap' }}>
+                              {description}
+                            </div>
+                          )}
+
+                          <div style={{ marginTop: 4, fontSize: 10, color: '#64748B', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <span>By:</span>
+                            <strong style={{ color: '#0F172A' }}>{actor}</strong>
+                            {ev.actor_role ? <span style={{ color: '#94A3B8' }}>({String(ev.actor_role).replace('_', ' ')})</span> : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               {/* Custody & Showing Instructions Notes */}
               <div style={{ marginTop: '12px', padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}` }}>
