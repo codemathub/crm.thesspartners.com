@@ -229,15 +229,25 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     }
   };
 
+  const [otherActiveEnquiries, setOtherActiveEnquiries] = useState<any[]>([]);
+
   const openEnquiryDetail = async (enquiry: any) => {
     setSelectedEnquiryDetail(enquiry);
+    setOtherActiveEnquiries([]);
     setLoadingTimeline(true);
     try {
-      const res = await api.getEnquiryTimeline(enquiry.enquiry_id);
-      setEnquiryTimeline(res.events || []);
-    } catch (err: any) {
-      console.error('Failed to load timeline:', err);
-      setEnquiryTimeline([]);
+      const dos = await api.getEnquiryDossier(enquiry.enquiry_id);
+      setSelectedEnquiryDetail(dos.enquiry || enquiry);
+      setOtherActiveEnquiries(dos.other_active_enquiries || []);
+      setEnquiryTimeline(dos.timeline || []);
+    } catch {
+      try {
+        const res = await api.getEnquiryTimeline(enquiry.enquiry_id);
+        setEnquiryTimeline(res.events || []);
+      } catch (err: any) {
+        console.error('Failed to load timeline:', err);
+        setEnquiryTimeline([]);
+      }
     } finally {
       setLoadingTimeline(false);
     }
@@ -277,13 +287,13 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     return () => clearTimeout(timer);
   }, [activeTab, filterStatus, filterTransaction, activeOnly, custTypeFilter, custPriorityFilter, customerSearch, enquirySearch]);
 
-  // Duplicate phone checker on phone input blur
+  // Non-blocking repeat-client phone checker on phone input blur
   const handleCheckPhone = async () => {
     if (!custPhone.trim() || custPhone.trim().length < 8) return;
     try {
-      const res = await api.checkDuplicatePhone(custPhone.trim());
-      if (res.has_duplicate) {
-        setDuplicateWarning(res.matches[0]);
+      const res = await api.checkEnquiryPhone(custPhone.trim());
+      if (res.has_existing && res.matches.length > 0) {
+        setDuplicateWarning({ ...res.matches[0], active_count: res.active_count, total_count: res.total_count });
       } else {
         setDuplicateWarning(null);
       }
@@ -1563,6 +1573,42 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {otherActiveEnquiries.length > 0 && (
+                    <div style={{ padding: '10px', backgroundColor: '#EFF6FF', borderRadius: '8px', border: '1px solid #BFDBFE', fontSize: '12px' }}>
+                      <div style={{ fontWeight: 700, color: '#1E40AF', marginBottom: '6px' }}>
+                        Other Active Requirements for This Client ({otherActiveEnquiries.length})
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {otherActiveEnquiries.map((oe: any) => (
+                          <button
+                            key={oe.enquiry_id}
+                            type="button"
+                            disabled={!oe.can_open}
+                            onClick={() => oe.can_open && openEnquiryDetail({ enquiry_id: oe.enquiry_id })}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              padding: '7px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #DBEAFE',
+                              background: '#fff',
+                              cursor: oe.can_open ? 'pointer' : 'not-allowed',
+                              textAlign: 'left',
+                            }}
+                          >
+                            <span>
+                              <strong>#{oe.enquiry_id}</strong> • {oe.looking_for} ({String(oe.transaction_type || 'rent').toUpperCase()}) — ₹{(oe.budget_min || 0).toLocaleString('en-IN')} - ₹{(oe.budget_max || 0).toLocaleString('en-IN')}
+                            </span>
+                            <span style={{ color: '#2563EB', fontWeight: 600, fontSize: '11px' }}>
+                              {oe.can_open ? 'Open →' : 'Locked'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {selectedEnquiryDetail.preferred_locations?.length > 0 && (
                     <div style={{ fontSize: '12px', color: '#334155' }}>

@@ -88,11 +88,45 @@ export const Customer360Modal: React.FC<Customer360ModalProps> = ({
     }
   };
 
-  const fetch360 = async () => {
-    if (!customerId) return;
+  const fetch360 = async (overrideId?: string) => {
+    const targetId = overrideId || customerId;
+    if (!targetId) return;
     setLoading(true);
     try {
-      const res = await api.getCustomer360(customerId);
+      if (String(targetId).toUpperCase().startsWith('ENQ')) {
+        const dos = await api.getEnquiryDossier(targetId);
+        const enq = dos.enquiry;
+        setData({
+          customer: {
+            customer_id: enq.customer_id || enq.enquiry_id,
+            name: enq.customer_name,
+            primary_phone: enq.customer_phone,
+            alternate_phone: enq.alternate_phone,
+            whatsapp_phone: enq.whatsapp_phone,
+            customer_type: enq.customer_type,
+            priority: enq.priority,
+            lead_source: enq.lead_source,
+            lead_source_other: enq.lead_source_other,
+            notes: enq.notes,
+          },
+          enquiries: [enq],
+          other_active_enquiries: dos.other_active_enquiries || [],
+          visits: dos.visits || [],
+          followups: dos.followups || [],
+          matched_properties: dos.matched_properties || [],
+          stats: {
+            total_enquiries: 1,
+            active_enquiries: ['deal_closed', 'aborted', 'not_interested', 'fulfilled', 'closing'].includes(String(enq.status || '').toLowerCase()) ? 0 : 1,
+            total_visits: (dos.visits || []).length,
+            pending_visits: (dos.visits || []).filter((v: any) => !['completed', 'cancelled'].includes(v.status)).length,
+            total_followups: (dos.followups || []).length,
+            pending_followups: (dos.followups || []).filter((f: any) => f.status !== 'completed' && f.status !== 'cancelled').length,
+            matched_properties_count: (dos.matched_properties || []).length,
+          },
+        });
+        return;
+      }
+      const res = await api.getCustomer360(targetId);
       setData(res);
     } catch (err: any) {
       console.error('Failed to load customer 360:', err);

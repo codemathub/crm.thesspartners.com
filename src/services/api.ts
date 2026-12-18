@@ -467,6 +467,20 @@ export const api = {
     return request<{ items: any[]; total: number; page: number; pages: number }>(`/enquiries?${searchParams.toString()}`);
   },
   getEnquiry: (enquiryId: string) => request<any>(`/enquiries/${enquiryId}`),
+  getEnquiryDossier: (enquiryId: string) =>
+    request<{
+      enquiry: any;
+      other_active_enquiries: any[];
+      visits: any[];
+      meetings: any[];
+      followups: any[];
+      matched_properties: any[];
+      timeline: any[];
+    }>(`/enquiries/${encodeURIComponent(enquiryId)}/dossier`),
+  checkEnquiryPhone: (phone: string) =>
+    request<{ has_existing: boolean; active_count: number; total_count: number; matches: any[] }>(
+      `/enquiries/check-phone?phone=${encodeURIComponent(phone)}`
+    ),
   getEnquiryTimeline: (enquiryId: string) =>
     request<{ enquiry_id: string; events: Array<{ id: string; type: string; event_type: string; actor_name: string; actor_role: string; title: string; description: string; timestamp: string }> }>(`/enquiries/${enquiryId}/timeline`),
   createEnquiry: (data: any) =>

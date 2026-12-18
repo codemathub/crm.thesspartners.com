@@ -59,7 +59,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
         ['super_admin', 'admin', 'executive', 'field_executive'].includes(String(u.role || '').toLowerCase()) &&
         String(u.account_status || 'active').toLowerCase() === 'active'
       ));
-    }).catch(() => {});
+    }).catch(() => { });
     return () => clearInterval(timer);
   }, [loadMeetings]);
 
@@ -258,7 +258,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ userRole = 'executiv
                           try {
                             const prop = await api.getProperty(m.property_id);
                             if (prop?.expected_amount) setOwnerAsk(String(prop.expected_amount));
-                          } catch {}
+                          } catch { }
                         }
                       }}
                       style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '7px 10px', borderRadius: 8, border: 'none', background: '#16A34A', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
