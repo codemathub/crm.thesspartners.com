@@ -6,7 +6,7 @@ import { Table, Column } from '../components/ui/Table';
 import { Modal } from '../components/ui/Modal';
 import { uiConfirm, uiAlert } from '../components/ui/GlobalDialog';
 import { themeTokens } from '../theme/tokens';
-import { Search, Plus, UserPlus, FileText, AlertTriangle, Eye, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
+import { Search, Plus, FileText, AlertTriangle, Eye, Share2, Download, Upload, Phone, MessageCircle, Calendar, CheckCircle2, Clock, UserCheck, Trash2 } from 'lucide-react';
 import { api, validateMobileNumber } from '../services/api';
 import { parseUtcDate, formatDateTime, formatDate, formatTime } from '../utils/dateUtils';
 import { ExcelImportModal } from '../components/ExcelImportModal';
@@ -36,7 +36,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   const [ownerAsk, setOwnerAsk] = useState<number | ''>('');
   const [customerSays, setCustomerSays] = useState('');
   const [finalPrice, setFinalPrice] = useState<number | ''>('');
-  const [activeTab, setActiveTab] = useState<'customers' | 'enquiries'>('enquiries');
+  const [activeTab] = useState<'customers' | 'enquiries'>('enquiries');
 
   // Customer State & Filters
   const [customers, setCustomers] = useState<any[]>([]);
@@ -361,6 +361,15 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
 
   const handleCreateEnquiry = async (e: React.FormEvent) => {
     e.preventDefault();
+    const resolvedLookingFor = configurationsMulti.length > 0 ? configurationsMulti.join(', ') : lookingFor.trim();
+    if (!resolvedLookingFor) {
+      setEnqError('Please select or enter at least one property configuration (e.g. 2 BHK).');
+      return;
+    }
+    if (!selectedCustId && (!custName.trim() || !custPhone.trim())) {
+      setEnqError('Client name and phone number are required.');
+      return;
+    }
     if (!budgetMin || !budgetMax || Number(budgetMin) > Number(budgetMax)) {
       setEnqError('Please specify valid budget range (Min <= Max).');
       return;
@@ -369,10 +378,16 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
     setEnqError(null);
     try {
       await api.createEnquiry({
-        customer_id: selectedCustId,
+        ...(selectedCustId ? { customer_id: selectedCustId } : {}),
+        customer_name: custName.trim() || selectedCustName || undefined,
+        customer_phone: custPhone.trim() || undefined,
+        alternate_phone: custAltPhone.trim() || undefined,
+        whatsapp_phone: custWaPhone.trim() || undefined,
+        customer_type: custType,
+        priority: custPriority,
         transaction_type: transactionType,
-        looking_for: configurationsMulti.length > 0 ? configurationsMulti.join(', ') : lookingFor,
-        configurations: configurationsMulti.length > 0 ? configurationsMulti : [lookingFor],
+        looking_for: resolvedLookingFor,
+        configurations: configurationsMulti.length > 0 ? configurationsMulti : [resolvedLookingFor],
         furnishing: furnishingPrefsMulti[0] || enqFurnishing,
         furnishing_preferences: furnishingPrefsMulti.length > 0 ? furnishingPrefsMulti : [enqFurnishing],
         move_in_date: moveInDate || undefined,
@@ -753,65 +768,20 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             disabled={exporting}
           />
           {isSuperAdmin && (
-            <>
-              <Button
-                label="New Customer Profile"
-                variant="outline"
-                icon={<UserPlus size={14} />}
-                onClick={() => setAddCustModal(true)}
-              />
-              <Button
-                label="New Customer + Enquiry"
-                variant="primary"
-                icon={<Plus size={14} />}
-                onClick={() => setAddCustModal(true)}
-              />
-            </>
+            <Button
+              label="New Enquiry"
+              variant="primary"
+              icon={<Plus size={14} />}
+              onClick={() => {
+                setSelectedCustId('');
+                setSelectedCustName('');
+                resetCustomerForm();
+                resetEnquiryForm();
+                setAddEnqModal(true);
+              }}
+            />
           )}
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
-        <button
-          onClick={() => setActiveTab('enquiries')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 16px',
-            borderRadius: '8px',
-            border: `1px solid ${activeTab === 'enquiries' ? themeTokens.colors.primaryDark : themeTokens.colors.border}`,
-            backgroundColor: activeTab === 'enquiries' ? themeTokens.colors.primaryDark : themeTokens.colors.surface,
-            color: activeTab === 'enquiries' ? '#FFFFFF' : themeTokens.colors.textSecondary,
-            fontWeight: 600,
-            fontSize: '13px',
-            cursor: 'pointer',
-          }}
-        >
-          <FileText size={14} />
-          Enquiries Pipeline ({enquiryTotal})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('customers')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 16px',
-            borderRadius: '8px',
-            border: `1px solid ${activeTab === 'customers' ? themeTokens.colors.primaryDark : themeTokens.colors.border}`,
-            backgroundColor: activeTab === 'customers' ? themeTokens.colors.primaryDark : themeTokens.colors.surface,
-            color: activeTab === 'customers' ? '#FFFFFF' : themeTokens.colors.textSecondary,
-            fontWeight: 600,
-            fontSize: '13px',
-            cursor: 'pointer',
-          }}
-        >
-          <UserPlus size={14} />
-          Enquiries ({customerTotal})
-        </button>
       </div>
 
       {/* Search & Filter Bar */}
@@ -1139,9 +1109,64 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
       <Modal
         isOpen={addEnqModal}
         onClose={() => { setAddEnqModal(false); resetEnquiryForm(); }}
-        title={`New Enquiry: ${selectedCustName} (${selectedCustId})`}
+        title={selectedCustId ? `New Enquiry: ${selectedCustName} (${selectedCustId})` : 'Register New Enquiry'}
       >
         <form onSubmit={handleCreateEnquiry} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {!selectedCustId && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Client Full Name *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Rahul Verma"
+                  value={custName}
+                  onChange={(e) => setCustName(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Primary Phone *</label>
+                <input
+                  type="tel"
+                  placeholder="e.g. 9876543210"
+                  value={custPhone}
+                  onChange={(e) => setCustPhone(e.target.value)}
+                  onBlur={handleCheckPhone}
+                  required
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Client Type</label>
+                <select
+                  value={custType}
+                  onChange={(e) => setCustType(e.target.value as any)}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', backgroundColor: '#fff' }}
+                >
+                  <option value="tenant">Tenant</option>
+                  <option value="buyer">Buyer</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Urgency</label>
+                <select
+                  value={custPriority}
+                  onChange={(e) => setCustPriority(e.target.value as any)}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', backgroundColor: '#fff' }}
+                >
+                  <option value="immediate">Immediate</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="flexible">Flexible</option>
+                </select>
+              </div>
+              {duplicateWarning && (
+                <div style={{ gridColumn: '1 / -1', padding: '8px 10px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '6px', fontSize: '12px', color: '#1E40AF' }}>
+                  Repeat client: {custPhone} already has {duplicateWarning.active_count ?? 1} active enquiry ({duplicateWarning.enquiry_id}). Saving will create a separate standalone enquiry.
+                </div>
+              )}
+            </div>
+          )}
           {enqError && (
             <div style={{ padding: '8px 12px', backgroundColor: '#FEE2E2', color: '#991B1B', borderRadius: '6px', fontSize: '12px' }}>
               {enqError}
