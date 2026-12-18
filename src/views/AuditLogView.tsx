@@ -1114,7 +1114,9 @@ export const AuditLogView: React.FC = () => {
                             {key.replace(/_/g, ' ')}:
                           </span>
                           <span style={{ fontWeight: 700, color: themeTokens.colors.textPrimary, textAlign: 'right' }}>
-                            {typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val ?? '—')}
+                            {typeof val === 'object' && val !== null
+                              ? Object.entries(val).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k.replace(/_/g, ' ')}: ${String(v)}`).join(', ') || '—'
+                              : String(val ?? '—')}
                           </span>
                         </div>
                       ))}

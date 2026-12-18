@@ -1722,7 +1722,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       const isCreated = type.includes('created');
                       const isStatus = type.includes('status') || type.includes('archived') || type.includes('restored') || type.includes('verification');
                       const title = ev.title || type.replace(/[._]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) || 'Activity';
-                      const description = ev.description || ev.details?.message || ev.details?.notes || ev.remarks || ev.notes || (ev.details && typeof ev.details === 'object' ? JSON.stringify(ev.details) : '');
+                      const detObj = ev.details && typeof ev.details === 'object' ? ev.details : null;
+                      const formattedDet = detObj
+                        ? Object.entries(detObj)
+                            .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+                            .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v !== null && typeof v === 'object' ? Object.values(v).filter(Boolean).join(', ') : String(v)}`)
+                            .join(' • ')
+                        : '';
+                      const description = ev.description || ev.details?.message || ev.details?.notes || ev.remarks || ev.notes || formattedDet;
                       const actor = ev.actor_name || ev.executive_name || ev.created_by_name || 'System / Auto';
                       const when = ev.timestamp || ev.created_at || ev.scheduled_at;
 
