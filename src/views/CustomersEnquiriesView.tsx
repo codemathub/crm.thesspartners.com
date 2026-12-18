@@ -1375,7 +1375,7 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
                       <span style={{ fontWeight: 800, color: themeTokens.colors.primaryDark }}>{enq.enquiry_id}</span>
                       <Badge label={enq.status} variant={enq.status === 'deal_closed' ? 'success' : 'primary'} />
                     </div>
-                    <div><strong>Requirement:</strong> {enq.looking_for} ({enq.transaction_type.toUpperCase()})</div>
+                    <div><strong>Requirement:</strong> {enq.looking_for} ({(enq.transaction_type || 'rent').toUpperCase()})</div>
                     <div><strong>Budget:</strong> ₹{(enq.budget_min ?? 0).toLocaleString('en-IN')} - ₹{(enq.budget_max ?? 0).toLocaleString('en-IN')}</div>
                     {enq.notes && <div style={{ color: themeTokens.colors.textSecondary, marginTop: '4px' }}>{enq.notes}</div>}
                   </div>
