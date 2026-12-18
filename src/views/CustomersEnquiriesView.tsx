@@ -57,6 +57,8 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   // Enquiry State & Filters
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [enquiryTotal, setEnquiryTotal] = useState(0);
+  const [executivesList, setExecutivesList] = useState<any[]>([]);
+  const [assignExecId, setAssignExecId] = useState('');
   const [enquirySearch, setEnquirySearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterTransaction, setFilterTransaction] = useState('all');
@@ -277,6 +279,19 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
   useEffect(() => {
     fetchEnquiries();
     fetchCustomers();
+    if (isSuperAdmin) {
+      api.getUsers()
+        .then((users: any) => {
+          const list = Array.isArray(users) ? users : (users?.items || []);
+          setExecutivesList(
+            list.filter((u: any) =>
+              ['executive', 'admin', 'super_admin'].includes(String(u.role || '').toLowerCase()) &&
+              String(u.account_status || 'active').toLowerCase() === 'active'
+            )
+          );
+        })
+        .catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
@@ -402,9 +417,11 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
         budget_min: Number(budgetMin),
         budget_max: Number(budgetMax),
         tenant_type: tenantType,
+        responsible_employee_id: assignExecId || undefined,
         notes: enqNotes.trim() || undefined,
       });
       setAddEnqModal(false);
+      setAssignExecId('');
       resetEnquiryForm();
       fetchEnquiries();
       if (selectedCustomerDetail) {
@@ -1087,6 +1104,24 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
             </div>
           </div>
 
+          {isSuperAdmin && executivesList.length > 0 && (
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Assign Lead To</label>
+              <select
+                value={assignExecId}
+                onChange={(e) => setAssignExecId(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', backgroundColor: '#fff' }}
+              >
+                <option value="">Open Pool (Unclaimed)</option>
+                {executivesList.map((u: any) => (
+                  <option key={String(u.id || u._id)} value={String(u.id || u._id)}>
+                    {u.full_name || u.email} ({String(u.role || '').replace('_', ' ').toUpperCase()})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Notes</label>
             <textarea
@@ -1327,6 +1362,24 @@ export const CustomersEnquiriesView: React.FC<CustomersEnquiriesViewProps> = ({
               </select>
             </div>
           </div>
+
+          {isSuperAdmin && executivesList.length > 0 && (
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Assign Lead To</label>
+              <select
+                value={assignExecId}
+                onChange={(e) => setAssignExecId(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${themeTokens.colors.border}`, fontSize: '13px', backgroundColor: '#fff' }}
+              >
+                <option value="">Open Pool (Unclaimed)</option>
+                {executivesList.map((u: any) => (
+                  <option key={String(u.id || u._id)} value={String(u.id || u._id)}>
+                    {u.full_name || u.email} ({String(u.role || '').replace('_', ' ').toUpperCase()})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Notes</label>
